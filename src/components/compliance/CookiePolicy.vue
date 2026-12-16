@@ -10,6 +10,14 @@
         Esses mecanismos ajudam a manter o acesso autenticado, a renovar sessões com segurança e a preservar escolhas
         como idioma, contexto de workspace e fluxos legais relacionados a consentimento e privacidade.
       </p>
+      <p>
+        Com seu consentimento para publicidade, usamos o Pixel da Meta nas páginas comerciais públicas para medir
+        visitas, cadastros e avaliar anúncios. A Meta pode receber informações do navegador, endereço IP, URL e identificadores
+        de cookies. Também podemos medir a ativação do teste e o primeiro pagamento da assinatura do CoBudget,
+        incluindo o valor pago e a moeda. Não enviamos saldos, transações bancárias ou cenários financeiros.
+        A recusa mantém a navegação disponível.
+      </p>
+      <button type="button" class="iubenda-cs-preferences-link">Alterar preferências de cookies</button>
     </div>
     <p>
       Este site utiliza cookies para melhorar a sua experiência. Para saber mais sobre como utilizamos cookies,

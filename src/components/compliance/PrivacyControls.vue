@@ -1,5 +1,6 @@
 <script lang="js">
 import { onMounted } from 'vue';
+import { updateMetaPixelConsent } from '@/services/MetaPixelService';
 
 const AUTOBLOCKING_SCRIPT_ID = 'iubenda-autoblocking-script';
 const COOKIE_SOLUTION_SCRIPT_ID = 'iubenda-cookie-solution-script';
@@ -13,6 +14,20 @@ export default {
                 siteId: 3765662,
                 cookiePolicyId: 82185492,
                 lang: 'pt-BR',
+                perPurposeConsent: true,
+                purposes: '1,2,3,4,5',
+                banner: {
+                    acceptButtonDisplay: true,
+                    rejectButtonDisplay: true,
+                    customizeButtonDisplay: true,
+                },
+                callback: {
+                    onPreferenceExpressedOrNotNeeded: updateMetaPixelConsent,
+                    onPreferenceFirstExpressed: updateMetaPixelConsent,
+                    onConsentRejected: () => updateMetaPixelConsent(),
+                    onError: () => updateMetaPixelConsent(),
+                    onStartupFailed: () => updateMetaPixelConsent(),
+                },
             };
 
             if (!document.getElementById(AUTOBLOCKING_SCRIPT_ID)) {

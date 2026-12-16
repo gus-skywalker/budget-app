@@ -265,6 +265,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { updateI18nLocale } from '@/i18n'
 import { readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
 import AuthService from '@/services/AuthService'
+import { trackMetaRegistration } from '@/services/MetaPixelService'
 import OnboardingOrchestrator from '@/services/OnboardingOrchestrator'
 import { clearDevQuickAccess } from '@/utils/devQuickAccess'
 import { parseApiError } from '@/utils/errorHandler'
@@ -429,6 +430,7 @@ const userSignup = async () => {
     const res = await AuthService.signUp(requestData)
 
     if (res.status === 201) {
+      trackMetaRegistration()
       const createdEmail = signupData.value.email
       signupSuccess.value = t('authentication.messages.signup_success_ready')
       setTimeout(() => {

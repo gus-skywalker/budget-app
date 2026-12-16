@@ -10,6 +10,7 @@ interface PricingContextPayload {
 
 export interface StartSubscriptionRequest extends PricingContextPayload {
   plan: string
+  marketingConsent?: { consentId: string; granted: boolean; fbp?: string; fbc?: string }
   actor: string
   billingAccountId?: string | null
   workspaceId?: string | null

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { pauseMetaPixel, trackMetaPixelPage } from '@/services/MetaPixelService'
 import LandingPage from '@/views/LandingPage.vue'
 import BlogView from '@/views/BlogView.vue'
 import BlogArticleView from '@/views/BlogArticleView.vue'
@@ -408,6 +409,12 @@ const router = createRouter({
       meta: { requiresAuth: true }
     }
   ]
+})
+
+// Revoke before any URL transition; resume only after a successful navigation.
+router.beforeEach(() => { pauseMetaPixel() })
+router.afterEach((to, _from, failure) => {
+  trackMetaPixelPage(failure ? router.currentRoute.value.path : to.path)
 })
 
 router.beforeEach((to, from, next) => {

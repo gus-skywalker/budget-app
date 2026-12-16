@@ -199,6 +199,7 @@ import { createCorrelationId } from '@/utils/correlation'
 import { createMessageId } from '@/utils/messageId'
 import { buildBillingPricingContext, formatConvertedPriceFromBRL } from '@/utils/pricing'
 import BillingOrchestrationService from '@/services/BillingOrchestrationService'
+import { getMetaCheckoutConsent } from '@/services/MetaPixelService'
 import BillingDecisionService from '@/services/BillingDecisionService'
 import BillingPromotionService from '@/services/BillingPromotionService'
 import { parseApiError } from '@/utils/errorHandler'
@@ -334,6 +335,7 @@ export default {
             const payload = pendingCheckoutContext.value
 
             await BillingOrchestrationService.startSubscription({
+                marketingConsent: getMetaCheckoutConsent(String(payload.billingAccountId || payload.workspaceId || 'default')),
                 plan: String(payload.plan),
                 actor: String(payload.actor),
                 billingAccountId: payload.billingAccountId || null,
@@ -428,7 +430,7 @@ export default {
                     workspaceId,
                 }
 
-                if (!['MONTHLY', 'BUSINESS_MONTHLY'].includes(String(plan))) {
+                if (!['MONTHLY', 'ANNUAL', 'BUSINESS_MONTHLY', 'BUSINESS_ANNUAL'].includes(String(plan))) {
                     await startSubscriptionDispatch()
                     return
                 }

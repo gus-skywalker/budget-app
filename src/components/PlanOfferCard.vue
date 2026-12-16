@@ -39,7 +39,7 @@
         <div class="plan-offer__annual-content">
           <strong>{{ formatAmount(annual.amount) }} / {{ t('launchOffer.perYear') }}</strong>
           <p>{{ t('launchOffer.annualBilling', { amount: formatAmount(annual.amount), equivalent: formatAmount(annual.amount / 12) }) }}</p>
-          <p>{{ t('launchOffer.annualExclusion', { percent: TEAM_LAUNCH_OFFER.discountPercent }) }}</p>
+          <p class="plan-offer__annual-promotion">{{ t('launchOffer.annualPromotion', { percent: TEAM_LAUNCH_OFFER.discountPercent, first: formatAmount(firstAnnualPaidAmount), regular: formatAmount(annual.amount) }) }}</p>
           <button class="plan-offer__secondary" type="button" @click="emit('select', annual.id)">
             {{ t(`launchOffer.${tier}.annualCta`) }}
           </button>
@@ -62,6 +62,7 @@ const { t, locale } = useI18n({ useScope: 'global' })
 const monthly = computed(() => PLAN_DETAILS[props.tier === 'casa' ? 'MONTHLY' : 'BUSINESS_MONTHLY'])
 const annual = computed(() => PLAN_DETAILS[props.tier === 'casa' ? 'ANNUAL' : 'BUSINESS_ANNUAL'])
 const firstPaidAmount = computed(() => Math.round(monthly.value.amount * (100 - TEAM_LAUNCH_OFFER.discountPercent)) / 100)
+const firstAnnualPaidAmount = computed(() => Math.round(annual.value.amount * (100 - TEAM_LAUNCH_OFFER.discountPercent)) / 100)
 const formatAmount = (amount: number) => formatConvertedPriceFromBRL({
   amountInBRL: amount,
   targetCurrency: resolvePricingCurrency({
