@@ -40,7 +40,7 @@ export default {
       })
     }
 
-    return axiosInterceptor.get(BUDGET_WORKSPACES_URL)
+    return axiosInterceptor.get(BUDGET_WORKSPACES_URL, { timeout: 10000 })
   },
 
   /**

@@ -1,13 +1,13 @@
 <!-- App.vue -->
 <script setup lang="ts">
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { KeepAlive } from 'vue'
+import { KeepAlive, defineAsyncComponent } from 'vue'
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import SideBar from './components/SideBar.vue'
-import ContextBadge from '@/components/ContextBadge.vue'
-import OnboardingStatusBanner from '@/components/OnboardingStatusBanner.vue'
-import PostLoginSecurityNotice from '@/components/PostLoginSecurityNotice.vue'
-import NotificationBellDropdown from '@/components/NotificationBellDropdown.vue'
+const SideBar = defineAsyncComponent(() => import('./components/SideBar.vue'))
+const ContextBadge = defineAsyncComponent(() => import('@/components/ContextBadge.vue'))
+const OnboardingStatusBanner = defineAsyncComponent(() => import('@/components/OnboardingStatusBanner.vue'))
+const PostLoginSecurityNotice = defineAsyncComponent(() => import('@/components/PostLoginSecurityNotice.vue'))
+const NotificationBellDropdown = defineAsyncComponent(() => import('@/components/NotificationBellDropdown.vue'))
 import PrivacyControls from '@/components/compliance/PrivacyControls.vue'
 import { useUserStore } from '@/plugins/userStore'
 import NotificationService from '@/services/NotificationService'

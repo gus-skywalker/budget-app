@@ -7,6 +7,7 @@ import { onMounted } from 'vue'
 import { useUserStore } from '@/plugins/userStore'
 import { useRouter } from 'vue-router'
 import AuthService from '@/services/AuthService'
+import { trackMetaOAuthRegistration } from '@/services/MetaPixelService'
 import { updateI18nLocale } from '@/i18n'
 import OnboardingOrchestrator from '@/services/OnboardingOrchestrator'
 import { readInviteAcceptanceContext, readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
@@ -44,6 +45,13 @@ const extractTokenFromUrl = async () => {
       userStore.setToken(token)
       userStore.setAuth(true)
       userStore.syncFromToken(token)
+
+      // Old callbacks can carry an access token. Never let marketing observe that URL.
+      if (urlParams.has('accessToken')) window.history.replaceState(window.history.state, '', '/oauth2/redirect')
+      try {
+        const receipt = await AuthService.consumeOAuthRegistrationReceipt()
+        if (receipt?.data?.eventId) await trackMetaOAuthRegistration(receipt.data.eventId)
+      } catch { /* Optional conversion monitoring must not prevent OAuth login. */ }
 
       const res = await AuthService.userTokenInfo()
       const userLanguage = res.data.language || userStore.getLanguage || 'PT'

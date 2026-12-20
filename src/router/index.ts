@@ -1,49 +1,52 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { pauseMetaPixel, trackMetaPixelPage } from '@/services/MetaPixelService'
-import LandingPage from '@/views/LandingPage.vue'
-import BlogView from '@/views/BlogView.vue'
-import BlogArticleView from '@/views/BlogArticleView.vue'
-import PlaybookHire from '@/components/playbooks/PlaybookHire.vue'
-import PlaybookPayNowOrInstallments from '@/components/playbooks/PlaybookPayNowOrInstallments.vue'
-import HomeView from '@/views/HomeView.vue'
-import WelcomeView from '@/views/WelcomeView.vue'
-import TransactionsView from '@/views/TransactionsView.vue'
-import DashboardView from '@/views/DashboardView.vue'
-import LoginView from '@/views/LoginView.vue'
-import SettingsView from '@/views/SettingsView.vue'
-import AccountsView from '@/views/AccountsView.vue'
-import CategoriesView from '@/views/CategoriesView.vue'
-import CashflowView from '@/views/CashflowView.vue'
-import PlanningBudgetView from '@/views/PlanningBudgetView.vue'
-import FinancialClosingPanelView from '@/views/FinancialClosingPanelView.vue'
-import FinancialClosingImportWizardView from '@/views/FinancialClosingImportWizardView.vue'
-import FinancialClosingRulesView from '@/views/FinancialClosingRulesView.vue'
-import FinancialClosingResultView from '@/views/FinancialClosingResultView.vue'
-import FinancialClosingDecisionView from '@/views/FinancialClosingDecisionView.vue'
-import ScenariosHubView from '@/views/ScenariosHubView.vue'
-import ScenarioBuilderView from '@/views/ScenarioBuilderView.vue'
-import ScenarioResultView from '@/views/ScenarioResultView.vue'
-import ScenarioEditorView from '@/views/ScenarioEditorView.vue'
-import DecisionsView from '@/views/DecisionsView.vue'
-import PublicDecisionView from '@/views/PublicDecisionView.vue'
-import InsightsView from '@/views/InsightsView.vue'
-import ActivityView from '@/views/ActivityView.vue'
-import SharedWithMeView from '@/views/SharedWithMeView.vue'
-import OAuth2Redirect from '@/views/redirect_url/OAuth2Redirect.vue'
-import PrivacyPolicy from '@/components/compliance/PrivacyPolicy.vue'
-import TermsOfUse from '@/components/compliance/TermsOfUse.vue'
-import CookiePolicy from '@/components/compliance/CookiePolicy.vue'
-import ForgotPassword from '@/views/ForgotPassword.vue'
-import ResetPassword from '@/views/ResetPassword.vue'
-import VerifyEmailView from '@/views/VerifyEmailView.vue'
+import { ensureSessionRestored, isSessionIndependentPath } from '@/services/SessionBootstrap'
+import { nextTick } from 'vue'
+import { observeLandingRender } from '@/services/LandingMetrics'
+const LandingPage = () => import('@/views/LandingPage.vue')
+const BlogView = () => import('@/views/BlogView.vue')
+const BlogArticleView = () => import('@/views/BlogArticleView.vue')
+const PlaybookHire = () => import('@/components/playbooks/PlaybookHire.vue')
+const PlaybookPayNowOrInstallments = () => import('@/components/playbooks/PlaybookPayNowOrInstallments.vue')
+const HomeView = () => import('@/views/HomeView.vue')
+const WelcomeView = () => import('@/views/WelcomeView.vue')
+const TransactionsView = () => import('@/views/TransactionsView.vue')
+const DashboardView = () => import('@/views/DashboardView.vue')
+const LoginView = () => import('@/views/LoginView.vue')
+const SettingsView = () => import('@/views/SettingsView.vue')
+const AccountsView = () => import('@/views/AccountsView.vue')
+const CategoriesView = () => import('@/views/CategoriesView.vue')
+const CashflowView = () => import('@/views/CashflowView.vue')
+const PlanningBudgetView = () => import('@/views/PlanningBudgetView.vue')
+const FinancialClosingPanelView = () => import('@/views/FinancialClosingPanelView.vue')
+const FinancialClosingImportWizardView = () => import('@/views/FinancialClosingImportWizardView.vue')
+const FinancialClosingRulesView = () => import('@/views/FinancialClosingRulesView.vue')
+const FinancialClosingResultView = () => import('@/views/FinancialClosingResultView.vue')
+const FinancialClosingDecisionView = () => import('@/views/FinancialClosingDecisionView.vue')
+const ScenariosHubView = () => import('@/views/ScenariosHubView.vue')
+const ScenarioBuilderView = () => import('@/views/ScenarioBuilderView.vue')
+const ScenarioResultView = () => import('@/views/ScenarioResultView.vue')
+const ScenarioEditorView = () => import('@/views/ScenarioEditorView.vue')
+const DecisionsView = () => import('@/views/DecisionsView.vue')
+const PublicDecisionView = () => import('@/views/PublicDecisionView.vue')
+const InsightsView = () => import('@/views/InsightsView.vue')
+const ActivityView = () => import('@/views/ActivityView.vue')
+const SharedWithMeView = () => import('@/views/SharedWithMeView.vue')
+const OAuth2Redirect = () => import('@/views/redirect_url/OAuth2Redirect.vue')
+const PrivacyPolicy = () => import('@/components/compliance/PrivacyPolicy.vue')
+const TermsOfUse = () => import('@/components/compliance/TermsOfUse.vue')
+const CookiePolicy = () => import('@/components/compliance/CookiePolicy.vue')
+const ForgotPassword = () => import('@/views/ForgotPassword.vue')
+const ResetPassword = () => import('@/views/ResetPassword.vue')
+const VerifyEmailView = () => import('@/views/VerifyEmailView.vue')
 import { useUserStore } from '@/plugins/userStore'
-import GoalView from '@/views/GoalView.vue'
-import StripeSuccess from '@/views/redirect_url/StripeSuccess.vue'
-import StripeCancel from '@/views/redirect_url/StripeCancel.vue'
-import ChoosePlan from '@/views/ChoosePlan.vue'
-import ReportView from '@/views/ReportView.vue'
-import InviteAcceptView from '@/views/InviteAcceptView.vue'
-import InviteDeclineView from '@/views/InviteDeclineView.vue'
+const GoalView = () => import('@/views/GoalView.vue')
+const StripeSuccess = () => import('@/views/redirect_url/StripeSuccess.vue')
+const StripeCancel = () => import('@/views/redirect_url/StripeCancel.vue')
+const ChoosePlan = () => import('@/views/ChoosePlan.vue')
+const ReportView = () => import('@/views/ReportView.vue')
+const InviteAcceptView = () => import('@/views/InviteAcceptView.vue')
+const InviteDeclineView = () => import('@/views/InviteDeclineView.vue')
 import { readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
 
 const router = createRouter({
@@ -414,10 +417,12 @@ const router = createRouter({
 // Revoke before any URL transition; resume only after a successful navigation.
 router.beforeEach(() => { pauseMetaPixel() })
 router.afterEach((to, _from, failure) => {
+  if (!failure) observeLandingRender(to.path, callback => { void nextTick(callback) })
   trackMetaPixelPage(failure ? router.currentRoute.value.path : to.path)
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
+  if (!isSessionIndependentPath(to.path)) await ensureSessionRestored()
   const userStore = useUserStore()
   const isAuthenticated = userStore.isAuthenticated
   const workspaces = userStore.getWorkspaces || []
@@ -502,7 +507,7 @@ router.beforeEach((to, from, next) => {
   }
 
   // Se usuário está autenticado e tenta acessar login/oauth
-  if (isAuthenticated && (to.name === 'login' || to.name === 'oauth2redirect')) {
+  if (isAuthenticated && to.name === 'login') {
     // Se há um redirecionamento especificado, use-o
     const redirect = to.query.redirect || '/decisions'
     const query = { ...to.query }

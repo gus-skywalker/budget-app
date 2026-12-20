@@ -11,6 +11,12 @@
         como idioma, contexto de workspace e fluxos legais relacionados a consentimento e privacidade.
       </p>
       <p>
+        Para detectar falhas e lentidão nas páginas públicas, mantemos contadores técnicos agregados de
+        carregamento e funcionamento da medição. Esses contadores próprios não usam cookies, identificadores
+        persistentes de visitantes, endereços IP, URLs completas nem dados financeiros, e não são enviados à Meta.
+        Contagens de carregamento não representam pessoas únicas.
+      </p>
+      <p>
         Com seu consentimento para publicidade, usamos o Pixel da Meta nas páginas comerciais públicas para medir
         visitas, cadastros e avaliar anúncios. A Meta pode receber informações do navegador, endereço IP, URL e identificadores
         de cookies. Também podemos medir a ativação do teste e o primeiro pagamento da assinatura do CoBudget,

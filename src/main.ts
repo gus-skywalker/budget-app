@@ -11,6 +11,7 @@ import i18n, { updateI18nLocale } from './i18n'
 import { createPinia } from 'pinia'
 import { useUserStore } from './plugins/userStore'
 import AuthService from './services/AuthService'
+import { configureSessionBootstrap } from './services/SessionBootstrap'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -18,13 +19,14 @@ const pinia = createPinia()
 app.use(pinia)
 
 const userStore = useUserStore(pinia)
+// Local state is synchronous; network restoration happens only on session-dependent routes.
+try { userStore.loadState() } catch { /* Restricted storage must not blank the public landing. */ }
+updateI18nLocale(userStore.getLanguage || 'PT')
 
 async function restoreSession() {
   // Restore persisted auth/workspace context before the router evaluates guards.
-  userStore.loadState()
-  updateI18nLocale(userStore.getLanguage || 'PT')
-
-  const logoutBootstrapMarker = sessionStorage.getItem('auth.logout.skipBootstrap')
+  let logoutBootstrapMarker: string | null = null
+  try { logoutBootstrapMarker = sessionStorage.getItem('auth.logout.skipBootstrap') } catch { /* Optional storage. */ }
   if (logoutBootstrapMarker) {
     sessionStorage.removeItem('auth.logout.skipBootstrap')
     return
@@ -66,7 +68,7 @@ async function restoreSession() {
   }
 }
 
-await restoreSession()
+configureSessionBootstrap(restoreSession)
 
 app.use(router)
 app.use(i18n)

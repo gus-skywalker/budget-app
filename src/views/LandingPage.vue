@@ -109,7 +109,8 @@
 
           <div class="hero-image-wrapper-test">
             <img
-              src="/landing-assets/hero-decision-impact.png"
+              src="/landing-assets/hero-decision-impact.webp"
+              width="1024" height="1024" fetchpriority="high" decoding="async"
               :alt="$t('landingPage.hero.imageAlt')"
               class="hero-image-test"
             />
@@ -204,13 +205,13 @@
                 @click="openProductMoment(item)"
               >
                 <video
-                  :src="item.videoSrc"
+                  v-lazy-video
+                  :data-src="item.videoSrc"
                   :poster="item.posterSrc"
                   muted
-                  autoplay
                   playsinline
                   loop
-                  preload="metadata"
+                  preload="none"
                   class="product-moment__video"
                 ></video>
                 <span class="product-moment__expand">
@@ -251,7 +252,8 @@
 
           <div class="section-media-visual">
             <img
-              src="/landing-assets/problem-financial-doubt.png"
+              src="/landing-assets/problem-financial-doubt.webp"
+              width="1024" height="1024" loading="lazy" decoding="async"
               :alt="$t('landingPage.pain.title')"
               class="section-media-image"
             />
@@ -332,7 +334,8 @@
 
           <div class="section-media-visual">
             <img
-              src="/landing-assets/insight-moment.png"
+              src="/landing-assets/insight-moment.webp"
+              width="1024" height="1024" loading="lazy" decoding="async"
               :alt="$t('landingPage.ai.title')"
               class="section-media-image"
             />
@@ -362,7 +365,8 @@
 
           <div class="section-media-visual">
             <img
-              src="/landing-assets/financial-relief.png"
+              src="/landing-assets/financial-relief.webp"
+              width="1024" height="1024" loading="lazy" decoding="async"
               :alt="$t('landingPage.family.subtitle')"
               class="section-media-image"
             />
@@ -552,7 +556,7 @@
           :poster="activeProductMoment.posterSrc"
           controls
           playsinline
-          preload="metadata"
+          preload="none"
           @loadedmetadata="applyVideoSpeed"
         ></video>
 
@@ -578,6 +582,7 @@
 </template>
 
 <script>
+import { lazyVideo } from '@/directives/lazyVideo'
 import PlanOfferCard from '@/components/PlanOfferCard.vue'
 import TrustContextCard from '@/components/TrustContextCard.vue'
 import { useUserStore } from '@/plugins/userStore'
@@ -587,6 +592,7 @@ import { TEAM_LAUNCH_OFFER } from '@/constants/teamLaunchOffer'
 import { parseApiError } from '@/utils/errorHandler'
 
 export default {
+  directives: { lazyVideo },
   name: 'LandingPage',
   components: { PlanOfferCard, TrustContextCard },
   data() {
@@ -631,21 +637,21 @@ export default {
         {
           label: '01',
           videoSrc: '/landing-assets/marketing/create-scenario.mp4',
-          posterSrc: '/landing-assets/marketing/create-scenario-poster.png',
+          posterSrc: '/landing-assets/marketing/create-scenario-poster.webp',
           titleKey: 'landingPage.productMoments.card1Title',
           descKey: 'landingPage.productMoments.card1Desc'
         },
         {
           label: '02',
           videoSrc: '/landing-assets/marketing/collaborative-decision.mp4',
-          posterSrc: '/landing-assets/marketing/collaborative-decision-poster.png',
+          posterSrc: '/landing-assets/marketing/collaborative-decision-poster.webp',
           titleKey: 'landingPage.productMoments.card2Title',
           descKey: 'landingPage.productMoments.card2Desc'
         },
         {
           label: '03',
           videoSrc: '/landing-assets/marketing/future-impact.mp4',
-          posterSrc: '/landing-assets/marketing/future-impact-poster.png',
+          posterSrc: '/landing-assets/marketing/future-impact-poster.webp',
           titleKey: 'landingPage.productMoments.card3Title',
           descKey: 'landingPage.productMoments.card3Desc'
         }

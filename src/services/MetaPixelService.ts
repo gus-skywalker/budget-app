@@ -1,4 +1,6 @@
 /** Marketing-only Meta Pixel. Never queue visits before affirmative consent. */
+import { captureMetaAttribution, clearMetaAttribution, readMetaAttribution } from './MetaAttribution'
+import { reportLandingSignal } from './LandingMetrics'
 export const META_PIXEL_ID = '2021779511930150'
 const SCRIPT_ID = 'cobudget-meta-pixel'
 const MARKETING_PATHS = new Set(['/', '/landing', '/para-casa', '/para-negocio'])
@@ -20,6 +22,9 @@ let initialized = false
 let ready = false
 let lastTrackedPath: string | null = null
 let registrationEventId: string | null = null
+let consentKnown = false
+const consentWaiters = new Set<() => void>()
+const registrationWaiters = new Set<(sent: boolean) => void>()
 const CONSENT_KEY = 'cobudget.meta.consentIds'
 const checkoutConsentIds = new Map<string, string>()
 const REVOKE_KEY = 'cobudget.meta.pendingRevocations'
@@ -64,8 +69,7 @@ function readMetaCheckoutConsent(scope: string) {
     try { ids = JSON.parse(stored(CONSENT_KEY) || '[]') } catch { /* optional */ }
     save(CONSENT_KEY, JSON.stringify([...ids, id]))
   }
-  const cookie = (name: string) => document.cookie.split('; ').find(item => item.startsWith(`${name}=`))?.slice(name.length + 1)
-  return { consentId: id, granted: true, fbp: cookie('_fbp'), fbc: cookie('_fbc') }
+  return { consentId: id, granted: true, ...readMetaAttribution() }
 }
 
 export function getMetaCheckoutConsent(scope = 'default') {
@@ -73,12 +77,29 @@ export function getMetaCheckoutConsent(scope = 'default') {
 }
 
 /** Call only after the signup API has confirmed creation (201), never on a click. */
-export function trackMetaRegistration() {
-  if (!consent || !enabled() || path !== '/login' || suspended) return
+export function trackMetaRegistration(eventId?: string) {
+  if (!consent || !enabled() || !['/login', '/oauth2/redirect'].includes(path || '') || suspended) return
   try {
-    registrationEventId = crypto.randomUUID()
+    registrationEventId = eventId || crypto.randomUUID()
     reconcile()
   } catch { /* Marketing must never turn a confirmed signup into an error. */ }
+}
+
+/** Receipt comes from an authenticated, atomic auth-server endpoint, never a query flag. */
+export async function trackMetaOAuthRegistration(eventId: string): Promise<boolean> {
+  if (!enabled() || !/^[0-9a-f-]{36}$/i.test(eventId)) return false
+  if (!consentKnown) await new Promise<void>(resolve => {
+    const done = () => { clearTimeout(timer); consentWaiters.delete(done); resolve() }
+    const timer = setTimeout(done, 1000)
+    consentWaiters.add(done)
+  })
+  if (!consent || path !== '/oauth2/redirect' || suspended) return false
+  return new Promise<boolean>(resolve => {
+    const done = (sent: boolean) => { clearTimeout(timer); registrationWaiters.delete(done); resolve(sent) }
+    const timer = setTimeout(() => { registrationEventId = null; done(false) }, 1500)
+    registrationWaiters.add(done)
+    trackMetaRegistration(eventId)
+  })
 }
 
 
@@ -87,7 +108,7 @@ function permitted() {
 }
 
 function reconcile() {
-  const registrationAllowed = consent && enabled() && !suspended && path === '/login' && registrationEventId !== null
+  const registrationAllowed = consent && enabled() && !suspended && ['/login', '/oauth2/redirect'].includes(path || '') && registrationEventId !== null
   if (!permitted() && !registrationAllowed) {
     pixelWindow().fbq?.('consent', 'revoke')
     return
@@ -120,11 +141,12 @@ function reconcile() {
     script.referrerPolicy = 'strict-origin'
     script.onload = () => {
       ready = true
+      reportLandingSignal('sdk_loaded')
       // Consent/route may have changed while the external script was loading.
       reconcile()
     }
     // A blocked script must not interfere with the app or queue PageView events.
-    script.onerror = () => { ready = false }
+    script.onerror = () => { ready = false; reportLandingSignal('sdk_failed') }
     document.head.appendChild(script)
   }
   if (!ready) return
@@ -132,26 +154,35 @@ function reconcile() {
   fbq('consent', 'grant')
   if (permitted() && lastTrackedPath !== path) {
     fbq('trackSingle', META_PIXEL_ID, 'PageView')
+    reportLandingSignal('pageview_emitted')
     lastTrackedPath = path
   }
   if (registrationAllowed) {
     fbq('trackSingle', META_PIXEL_ID, 'CompleteRegistration', {}, { eventID: registrationEventId })
     registrationEventId = null
+    registrationWaiters.forEach(done => done(true))
     fbq('consent', 'revoke')
   }
 }
 
 /** Purpose 5 is marketing. Missing/legacy preferences never imply consent. */
 export function updateMetaPixelConsent(preference?: { purposes?: Record<string, boolean> }) {
+  consentKnown = true
   consent = preference?.purposes?.['5'] === true
+  reportLandingSignal(consent ? 'marketing_granted' : preference?.purposes?.['5'] === false ? 'marketing_denied' : 'marketing_unknown')
+  if (preference?.purposes?.['4'] === true) reportLandingSignal('measurement_granted')
+  if (consent && enabled() && path !== null && MARKETING_PATHS.has(path)) captureMetaAttribution()
   if (!consent) {
+    clearMetaAttribution()
     registrationEventId = null
+    registrationWaiters.forEach(done => done(false))
     let ids: string[] = []
     try { ids = JSON.parse(stored(CONSENT_KEY) || '[]') } catch { /* optional */ }
     if (ids.length) save(REVOKE_KEY, JSON.stringify([...new Set([...pendingRevocations(), ...ids])]))
     save(CONSENT_KEY, null)
     checkoutConsentIds.clear()
   }
+  consentWaiters.forEach(done => done())
   void flushMetaConsentRevocations()
   reconcile()
 }
@@ -164,8 +195,12 @@ export function pauseMetaPixel() {
 
 export function trackMetaPixelPage(nextPath: string) {
   if (nextPath !== path) lastTrackedPath = null
-  if (nextPath !== '/login') registrationEventId = null
+  if (!['/login', '/oauth2/redirect'].includes(nextPath)) {
+    registrationEventId = null
+    registrationWaiters.forEach(done => done(false))
+  }
   path = nextPath
   suspended = false
+  if (consent && enabled() && MARKETING_PATHS.has(nextPath)) captureMetaAttribution()
   reconcile()
 }

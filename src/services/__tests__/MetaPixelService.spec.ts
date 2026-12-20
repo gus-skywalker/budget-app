@@ -149,3 +149,26 @@ describe('marketing Pixel consent and route boundaries', () => {
   })
 
 })
+
+describe('authoritative OAuth creation receipt', () => {
+  it('emits one registration on the sanitized OAuth callback, never a PageView', async () => {
+    const s=await import('../MetaPixelService')
+    s.trackMetaPixelPage('/oauth2/redirect');s.updateMetaPixelConsent(accept)
+    const eventId='12345678-1234-4234-8234-123456789012'
+    const sent=s.trackMetaOAuthRegistration(eventId)
+    script().dispatchEvent(new Event('load'))
+    expect(await sent).toBe(true)
+    const calls=pixel().queue.filter((call:unknown[])=>call[2]==='CompleteRegistration')
+    expect(calls).toHaveLength(1);expect(calls[0][4]).toEqual({eventID:eventId});expect(views()).toHaveLength(0)
+  })
+  it('does not turn a normal login or an unconsented receipt into a registration', async()=>{
+    const s=await import('../MetaPixelService');s.trackMetaPixelPage('/oauth2/redirect');s.updateMetaPixelConsent({purposes:{'5':false}})
+    expect(await s.trackMetaOAuthRegistration('12345678-1234-4234-8234-123456789012')).toBe(false);expect(pixel()).toBeUndefined()
+  })
+  it('does not replay a pending receipt on a private route when SDK loading finishes late',async()=>{
+    const s=await import('../MetaPixelService');s.trackMetaPixelPage('/oauth2/redirect');s.updateMetaPixelConsent(accept)
+    const pending=s.trackMetaOAuthRegistration('12345678-1234-4234-8234-123456789012')
+    s.pauseMetaPixel();s.trackMetaPixelPage('/transactions');script().dispatchEvent(new Event('load'))
+    expect(await pending).toBe(false);expect(pixel().queue.filter((c:unknown[])=>c[2]==='CompleteRegistration')).toHaveLength(0)
+  })
+})

@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-19",
+  "timezone": "America/Sao_Paulo",
+  "status": "validated_locally",
+  "productionDeployed": false,
+  "adsChanged": false,
+  "tests": {
+    "frontend": 69,
+    "budgetApi": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        "org.budget.application.marketing.LandingMonitoringServiceTest",
+        "org.budget.application.marketing.MarketingMonitoringServiceTest",
+        "org.budget.application.marketing.MetaConversionsDispatcherTest"
+      ]
+    },
+    "auth": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        "com.lesmonades.auth.application.marketing.OAuthRegistrationReceiptsTest",
+        "com.lesmonades.auth.entrypoint.rest.AuthControllerEmailVerificationTest",
+        "com.lesmonades.auth.infrastructure.security.OAuth2AuthorizationRequestCookieRepositoryTest",
+        "com.lesmonades.auth.infrastructure.security.OAuthRegistrationCreationTest"
+      ]
+    },
+    "adminContracts": 10,
+    "operationalApi": 32,
+    "totalAutomated": 136
+  },
+  "builds": {
+    "frontend": "passed",
+    "budgetApi": "passed",
+    "auth": "passed",
+    "admin": "passed"
+  },
+  "integrationChecks": {
+    "disposablePostgresql16": "passed",
+    "disposableNginx": "passed",
+    "mobileBrowser390px": "passed",
+    "videoModal": "passed",
+    "marketingRefusalNavigation": "passed",
+    "productionMetaEventReceipt": "pending",
+    "real4GInAppBrowser": "pending"
+  },
+  "mainJavascript": {
+    "path": "budget-app/dist/assets/index-CTYIWXvr.js",
+    "bytes": 993168,
+    "sha256": "7beab4f2f16629509858f748f0abec5825318da8094bc80d31357c3de8021876",
+    "gzipBytes": 317145,
+    "baselinePublishedBytes": 2796108,
+    "baselinePublishedSha256": "db5a40ef2f75a6b9f87cba1a1bfcb945e2503d7e77b47c8ae936dd49d402612b",
+    "sizeReductionPercent": 64.48
+  },
+  "optimizedAssets": [
+    {
+      "path": "budget-app/public/landing-assets/financial-relief.webp",
+      "bytes": 82438,
+      "sha256": "544eec17778802d3eef45e2c384ec0af9401ed5db261e816c1c6892966761d3d",
+      "originalBytes": 1387648,
+      "sizeReductionPercent": 94.06
+    },
+    {
+      "path": "budget-app/public/landing-assets/hero-decision-impact.webp",
+      "bytes": 91300,
+      "sha256": "e26eae270838fa058bda0d279c4f7ab41c3a4f57d8f9bbf3fa9aaf6c5e2a9ac0",
+      "originalBytes": 1463650,
+      "sizeReductionPercent": 93.76
+    },
+    {
+      "path": "budget-app/public/landing-assets/insight-moment.webp",
+      "bytes": 49568,
+      "sha256": "a11ab7ae88e69d2193a9f918c0629050647dbaa12d2d74b2a4e431d170879a89",
+      "originalBytes": 1190688,
+      "sizeReductionPercent": 95.84
+    },
+    {
+      "path": "budget-app/public/landing-assets/marketing/collaborative-decision-poster.webp",
+      "bytes": 15200,
+      "sha256": "4e74c1d11640376f119cbb25c501a13ae99afc2670739f5d4cdb7ea660c41cd3",
+      "originalBytes": 336591,
+      "sizeReductionPercent": 95.48
+    },
+    {
+      "path": "budget-app/public/landing-assets/marketing/create-scenario-poster.webp",
+      "bytes": 14174,
+      "sha256": "e9887a9d6a129bc742d335369fcb599a579c84de554635b027346caad3bb38b0",
+      "originalBytes": 349763,
+      "sizeReductionPercent": 95.95
+    },
+    {
+      "path": "budget-app/public/landing-assets/marketing/future-impact-poster.webp",
+      "bytes": 23062,
+      "sha256": "0f1d0f75ae5683ccca405aae70c61e3eaea8a5246168c0720701fb9b65e4e70d",
+      "originalBytes": 427878,
+      "sizeReductionPercent": 94.61
+    },
+    {
+      "path": "budget-app/public/landing-assets/problem-financial-doubt.webp",
+      "bytes": 95880,
+      "sha256": "4cc75022c26ba7f67dcc57351f687eacde1ab8ff4b4a813c9d2c982d1e8e4243",
+      "originalBytes": 1458068,
+      "sizeReductionPercent": 93.42
+    }
+  ],
+  "productionBaselineReadOnly": [
+    {
+      "container": "/cobudget-budget-api-1",
+      "image": "sha256:5aa539060eb5c0982f6f31d212cab3db262868928e32e4d7cf91a2bf565a2cee",
+      "stateAtRead": "running"
+    },
+    {
+      "container": "/cobudget-budget-app-1",
+      "image": "sha256:8a9c1f4492dc37ec34d5aef506974c22e808310c694e5598d299c0268fffd9d8",
+      "stateAtRead": "running"
+    },
+    {
+      "container": "/cobudget-auth-server-1",
+      "image": "sha256:07504d2047f63d231c407a19c71e9277773323504ff394073bf2d98fee9b7026",
+      "stateAtRead": "running"
+    },
+    {
+      "container": "/cobudget-payment-api-1",
+      "image": "sha256:0ca9700eb7f451f22468722d43dfcc27616b771d7095b18c7bacf7471fd52495",
+      "stateAtRead": "running"
+    }
+  ],
+  "pending": [
+    "Deploy additive V43 and reviewed budget-api/auth/frontend/operational-api/admin changes",
+    "Verify live operational ingestion and protected admin endpoints",
+    "Verify consent-gated Meta receipt and event deduplication in Test Events",
+    "Check actual Meta/Crush objective and consider StartTrial after verified receipt",
+    "Validate landing from ad preview inside Instagram/Facebook on mobile data"
+  ],
+  "limits": [
+    "Browser counters are aggregate samples, not unique people",
+    "HTTP log summary is bounded to retained logs and 2000 lines",
+    "CAPI SENT means API acceptance, not advertising attribution",
+    "Bundle reduction is not a measured page-load speed improvement",
+    "No production payment or registration was created during checks"
+  ],
+  "productionBuildPublicUrls": {
+    "api": "https://api.cobudget.app/api",
+    "auth": "https://auth.cobudget.app",
+    "payment": "https://payment.cobudget.app/api"
+  }
+}

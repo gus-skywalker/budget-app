@@ -37,7 +37,7 @@ export default {
   },
 
   getUserInfo(): Promise<any> {
-    return axiosInterceptor.get(`${API_URL}/userinfo`)
+    return axiosInterceptor.get(`${API_URL}/userinfo`, { timeout: 10000 })
   },
 
   updateUser(userId: string, payload: { username?: string; email?: string; language?: string }): Promise<any> {
@@ -58,7 +58,11 @@ export default {
   },
 
   bootstrapSession(): Promise<any> {
-    return axios.post(`${API_URL}/session/bootstrap`, {}, { withCredentials: true })
+    return axios.post(`${API_URL}/session/bootstrap`, {}, { withCredentials: true, timeout: 8000 })
+  },
+
+  consumeOAuthRegistrationReceipt(): Promise<any> {
+    return axiosInterceptor.post(`${API_URL}/registration-receipt`, {}, { timeout: 1500 })
   },
 
   logout(): Promise<any> {
