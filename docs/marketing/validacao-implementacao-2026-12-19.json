@@ -5,7 +5,7 @@
   "productionDeployed": false,
   "adsChanged": false,
   "tests": {
-    "frontend": 69,
+    "frontend": 72,
     "budgetApi": {
       "tests": 12,
       "failures": 0,
@@ -31,7 +31,7 @@
     },
     "adminContracts": 10,
     "operationalApi": 32,
-    "totalAutomated": 136
+    "totalAutomated": 139
   },
   "builds": {
     "frontend": "passed",
@@ -46,13 +46,14 @@
     "videoModal": "passed",
     "marketingRefusalNavigation": "passed",
     "productionMetaEventReceipt": "pending",
-    "real4GInAppBrowser": "pending"
+    "real4GInAppBrowser": "pending",
+    "nginxCompressionWithProxyVia": "passed"
   },
   "mainJavascript": {
-    "path": "budget-app/dist/assets/index-CTYIWXvr.js",
-    "bytes": 993168,
-    "sha256": "7beab4f2f16629509858f748f0abec5825318da8094bc80d31357c3de8021876",
-    "gzipBytes": 317145,
+    "path": "budget-app/dist/assets/index-DnJb7LLE.js",
+    "bytes": 993276,
+    "sha256": "813722c92e96f7d64df83be1e0a95dd6fbbf7647aa4aae0479c89542a2ed9eba",
+    "gzipBytes": 317180,
     "baselinePublishedBytes": 2796108,
     "baselinePublishedSha256": "db5a40ef2f75a6b9f87cba1a1bfcb945e2503d7e77b47c8ae936dd49d402612b",
     "sizeReductionPercent": 64.48

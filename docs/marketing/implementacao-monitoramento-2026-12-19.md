@@ -53,7 +53,7 @@ pelo email. Não há identificação probabilística nem envio de dados bancári
 
 ## Resultado dos checks
 
-- Frontend: 69 testes relevantes de serviços, rotas, consentimento, atributos,
+- Frontend: 72 testes relevantes de serviços, rotas, consentimento, atributos,
   paint metrics, vídeos, userStore, onboarding, oferta e checkout.
 - Budget API: 12 testes de marketing/monitoramento; compilação e pacote Quarkus.
 - Auth: 13 testes de recibos/OAuth, email e cookies; compilação e bootJar. Testes
@@ -63,7 +63,7 @@ pelo email. Não há identificação probabilística nem envio de dados bancári
   renovações, consentimento ausente/tardio/revogado, replay, corrida de revogação,
   locks, upsert de contadores e quatro consultas reais do resumo administrativo.
 - Nginx descartável, rede desabilitada: sintaxe, fallback SPA, contagem de raiz e
-  rota com parâmetros sem vazamento, exclusão de rota privada, gzip e cache imutável.
+  rota com parâmetros sem vazamento, exclusão de rota privada, gzip com cabeçalho Via de proxy e cache imutável.
 - Navegador na versão compilada: landing, recusa de publicidade, Casa e login;
   largura móvel de 390 px sem overflow horizontal, imagens otimizadas e sem erro de
   console capturado. Pixel fica desabilitado em localhost por projeto.

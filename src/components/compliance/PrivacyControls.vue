@@ -24,7 +24,7 @@ export default {
                 callback: {
                     onPreferenceExpressedOrNotNeeded: updateMetaPixelConsent,
                     onPreferenceFirstExpressed: updateMetaPixelConsent,
-                    onConsentRejected: () => updateMetaPixelConsent(),
+                    onConsentRejected: () => updateMetaPixelConsent({ purposes: { '5': false } }),
                     onError: () => updateMetaPixelConsent(),
                     onStartupFailed: () => updateMetaPixelConsent(),
                 },

@@ -13,6 +13,29 @@ beforeEach(() => {
   document.head.innerHTML = ''
 })
 describe('marketing Pixel consent and route boundaries', () => {
+  it.each([
+    { preference: { purposes: { '5': true, '4': true } }, signal: 'marketing_granted' },
+    { preference: { purposes: { '5': false, '4': false } }, signal: 'marketing_denied' },
+    { preference: undefined, signal: 'marketing_unknown' }
+  ])('counts restored $signal on each public navigation even when read before routing', async ({ preference, signal }) => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.cobudget.app/api')
+    const send = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal('fetch', send)
+    const s = await import('../MetaPixelService')
+    const metrics = await import('../LandingMetrics')
+    s.updateMetaPixelConsent(preference)
+    expect(send).not.toHaveBeenCalled()
+    for (const route of ['/', '/para-casa']) {
+      metrics.observeLandingRender(route, callback => callback())
+      s.trackMetaPixelPage(route)
+    }
+    const bodies = send.mock.calls.map(([, options]) => JSON.parse(options.body))
+    expect(bodies.filter(body => body.event === signal)).toEqual([
+      { route: '/', event: signal }, { route: '/para-casa', event: signal }
+    ])
+    expect(bodies.filter(body => body.event === 'measurement_granted')).toHaveLength(signal === 'marketing_granted' ? 2 : 0)
+    metrics.observeLandingRender('/transactions', callback => callback())
+  })
   it('does not load for missing, rejected, or unrelated consent', async () => {
     const s = await import('../MetaPixelService')
     s.trackMetaPixelPage('/para-casa')

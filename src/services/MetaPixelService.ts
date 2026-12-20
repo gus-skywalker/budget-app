@@ -23,6 +23,8 @@ let ready = false
 let lastTrackedPath: string | null = null
 let registrationEventId: string | null = null
 let consentKnown = false
+let consentSignal: 'marketing_granted' | 'marketing_denied' | 'marketing_unknown' = 'marketing_unknown'
+let measurementGranted = false
 const consentWaiters = new Set<() => void>()
 const registrationWaiters = new Set<(sent: boolean) => void>()
 const CONSENT_KEY = 'cobudget.meta.consentIds'
@@ -169,8 +171,10 @@ function reconcile() {
 export function updateMetaPixelConsent(preference?: { purposes?: Record<string, boolean> }) {
   consentKnown = true
   consent = preference?.purposes?.['5'] === true
-  reportLandingSignal(consent ? 'marketing_granted' : preference?.purposes?.['5'] === false ? 'marketing_denied' : 'marketing_unknown')
-  if (preference?.purposes?.['4'] === true) reportLandingSignal('measurement_granted')
+  consentSignal = consent ? 'marketing_granted' : preference?.purposes?.['5'] === false ? 'marketing_denied' : 'marketing_unknown'
+  measurementGranted = preference?.purposes?.['4'] === true
+  reportLandingSignal(consentSignal)
+  if (measurementGranted) reportLandingSignal('measurement_granted')
   if (consent && enabled() && path !== null && MARKETING_PATHS.has(path)) captureMetaAttribution()
   if (!consent) {
     clearMetaAttribution()
@@ -201,6 +205,11 @@ export function trackMetaPixelPage(nextPath: string) {
   }
   path = nextPath
   suspended = false
+  // Existing preferences may be read before the router starts operational sampling.
+  if (MARKETING_PATHS.has(nextPath)) {
+    reportLandingSignal(consentSignal)
+    if (measurementGranted) reportLandingSignal('measurement_granted')
+  }
   if (consent && enabled() && MARKETING_PATHS.has(nextPath)) captureMetaAttribution()
   reconcile()
 }

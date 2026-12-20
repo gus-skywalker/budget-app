@@ -19,7 +19,7 @@ describe('Iubenda marketing consent bridge', () => {
     config.callback.onPreferenceFirstExpressed({ purposes: { '5': false } })
     config.callback.onConsentRejected()
     config.callback.onStartupFailed()
-    expect(updateConsent.mock.calls).toEqual([[preference], [{ purposes: { '5': false } }], [], []])
+    expect(updateConsent.mock.calls).toEqual([[preference], [{ purposes: { '5': false } }], [{ purposes: { '5': false } }], []])
     wrapper.unmount()
   })
   it('does not duplicate the consent scripts on remount', () => {
