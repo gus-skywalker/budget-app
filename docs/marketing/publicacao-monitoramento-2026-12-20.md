@@ -2,6 +2,9 @@
 
 20/12/2026 · America/Sao_Paulo · publicação concluída na Oracle.
 
+> Consolidação posterior do workspace: o payment foi atualizado e as pendências anteriores foram commitadas. Veja [CONSOLIDACAO-2026-12-20.md](../../../budget-api/deploy/oracle/CONSOLIDACAO-2026-12-20.md). O recibo desta página preserva o estado da publicação inicial de marketing.
+
+
 ## Resultado
 
 - Frontend, budget-api, auth e coletor operacional atualizados, com backup criptografado
