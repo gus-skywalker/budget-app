@@ -1,0 +1,197 @@
+{
+  "release": "marketing-monitoring-20261220",
+  "date": "2026-12-20",
+  "timezone": "America/Sao_Paulo",
+  "published": true,
+  "initialPublication": {
+    "release": "marketing-monitoring-20261220",
+    "published": true,
+    "services": {
+      "budget-api": {
+        "image": "sha256:d31932117482941e6399efc3f4ac38746455638d27b8bdc0e53b37cc04879baa",
+        "status": "running"
+      },
+      "auth-server": {
+        "image": "sha256:bb0e3336ddd6bf8c5df8e81de7ba49be69cf8f88f12243b5f35002fd4f112a2f",
+        "status": "running"
+      },
+      "budget-app": {
+        "image": "sha256:0d21ab2dbe50414e67ac87cbd20cabbedc4617b4e82ab9ff7208c222cf38954b",
+        "status": "running"
+      }
+    },
+    "beforeImages": {
+      "budget-api": "sha256:5aa539060eb5c0982f6f31d212cab3db262868928e32e4d7cf91a2bf565a2cee",
+      "budget-app": "sha256:8a9c1f4492dc37ec34d5aef506974c22e808310c694e5598d299c0268fffd9d8",
+      "auth-server": "sha256:07504d2047f63d231c407a19c71e9277773323504ff394073bf2d98fee9b7026",
+      "payment-api": "sha256:0ca9700eb7f451f22468722d43dfcc27616b771d7095b18c7bacf7471fd52495",
+      "financial-closing-service": "sha256:c8aeb51989e23e0156af2af1d2da17360695711a0e36e9d44dd09651dacad0fd"
+    },
+    "migration43Applied": true,
+    "authSigningKeyUnchanged": true,
+    "configurationUnchanged": true,
+    "paymentAndClosingUnchanged": true,
+    "operationalApi": {
+      "release": "/opt/cobudget-ops/releases/marketing-monitoring-20261220",
+      "health": 200,
+      "anonymousDenied": true
+    },
+    "sourceCommits": {
+      "budget-app": {
+        "implementationCommit": "0bcd5566cedb6f91332c91c71ad14059a7768827",
+        "releaseCommit": "0bcd5566cedb6f91332c91c71ad14059a7768827",
+        "releaseBranch": "release/marketing-monitoring-2026-12-20"
+      },
+      "budget-api": {
+        "implementationCommit": "6b48f84e98b2316dc2badff4e646948f4a4a859b",
+        "releaseCommit": "6b48f84e98b2316dc2badff4e646948f4a4a859b",
+        "releaseBranch": "release/marketing-monitoring-2026-12-20"
+      },
+      "auth": {
+        "implementationCommit": "d03a04ade31e816ae284fa8dfbbff29853aa71df",
+        "releaseCommit": "becaf82bc5e0e61f31135d19ca0c2829060738f3",
+        "releaseBranch": "release/marketing-monitoring-2026-12-20"
+      },
+      "cobudget-admin": {
+        "implementationCommit": "cfa012c984a7fcf16abbfa9cb0bc6bb98fbc33b6",
+        "releaseCommit": "cfa012c984a7fcf16abbfa9cb0bc6bb98fbc33b6",
+        "releaseBranch": "release/marketing-monitoring-2026-12-20"
+      }
+    },
+    "meta": {
+      "datasetId": "2021779511930150",
+      "enabled": true,
+      "testMode": false
+    },
+    "adsChanged": false
+  },
+  "finalFrontendPublication": {
+    "published": true,
+    "service": "budget-app",
+    "image": "sha256:1ae2e1ee67e6f4d664e56365b75670653480e0a8a2b8af2f3b25b5da0c0e19b7",
+    "previousImage": "sha256:0d21ab2dbe50414e67ac87cbd20cabbedc4617b4e82ab9ff7208c222cf38954b",
+    "sourceCommit": "be8e07a8b5f252dc13fb992ed117acb1aa9f9875",
+    "publicGzipVerified": true,
+    "entryJavascript": "/assets/index-DnJb7LLE.js",
+    "entrySha256": "813722c92e96f7d64df83be1e0a95dd6fbbf7647aa4aae0479c89542a2ed9eba",
+    "otherServicesUnchanged": true
+  },
+  "publicChecks": {
+    "root": 200,
+    "entryJavascript": "/assets/index-DnJb7LLE.js",
+    "javascriptSha256Matches": true,
+    "gzip": true,
+    "immutableAssets": true,
+    "htmlCacheControl": "no-cache",
+    "route/para-casa": 200,
+    "route/para-negocio": 200,
+    "route/landing": 200,
+    "route/login": 200,
+    "image/hero-decision-impact": 200,
+    "image/problem-financial-doubt": 200,
+    "image/financial-relief": 200,
+    "image/insight-moment": 200,
+    "adminAnonymous": 401,
+    "oauthReceiptAnonymous": 401,
+    "invalidSignalRejected": 400
+  },
+  "operationalChecks": {
+    "migration43Applied": true,
+    "browserSignalsLast2h": [
+      {
+        "route": "/",
+        "event": "fcp",
+        "samples": 2
+      },
+      {
+        "route": "/",
+        "event": "lcp",
+        "samples": 2
+      },
+      {
+        "route": "/",
+        "event": "marketing_denied",
+        "samples": 2
+      },
+      {
+        "route": "/",
+        "event": "marketing_unknown",
+        "samples": 2
+      },
+      {
+        "route": "/",
+        "event": "rendered",
+        "samples": 2
+      },
+      {
+        "route": "/para-casa",
+        "event": "marketing_denied",
+        "samples": 1
+      },
+      {
+        "route": "/para-casa",
+        "event": "rendered",
+        "samples": 1
+      }
+    ],
+    "httpTrafficLastHour": {
+      "requests": 8,
+      "byRoute": [
+        {
+          "route": "/",
+          "status": 200,
+          "count": 4,
+          "meanMs": 0
+        },
+        {
+          "route": "/",
+          "status": 304,
+          "count": 1,
+          "meanMs": 0
+        },
+        {
+          "route": "/landing",
+          "status": 200,
+          "count": 1,
+          "meanMs": 0
+        },
+        {
+          "route": "/para-casa",
+          "status": 200,
+          "count": 1,
+          "meanMs": 0
+        },
+        {
+          "route": "/para-negocio",
+          "status": 200,
+          "count": 1,
+          "meanMs": 0
+        }
+      ],
+      "truncated": false,
+      "sampleLimit": 2000,
+      "from": "2026-12-21T00:50:03.363835+00:00",
+      "to": "2026-12-21T01:50:03.363835+00:00",
+      "queriedAt": "2026-12-21T01:50:03.412177+00:00"
+    },
+    "publicUrlsCheckedSeparately": true,
+    "noConversionsSynthesized": true
+  },
+  "automatedTests": 139,
+  "backup": {
+    "backup": "verified",
+    "file": "cobudget-20261220T033027Z-739ca86d.tar.gz.age",
+    "bytes": 6423345,
+    "retained": 3,
+    "quiesce_seconds": 8.29,
+    "availability_pause_seconds": 8.3
+  },
+  "adminFrontend": "Local Vite/SSH access preserved; no public admin website created",
+  "adsChanged": false,
+  "metaEventManagerReceiptVerified": false,
+  "pending": [
+    "Check actual consented PageView/CompleteRegistration/StartTrial in Meta Events Manager",
+    "Review Purchase versus StartTrial optimization in Crush before reactivating ads",
+    "Validate from ad preview inside Instagram/Facebook on mobile data"
+  ]
+}

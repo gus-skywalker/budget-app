@@ -2,6 +2,8 @@
 
 19/12/2026 · CoBudget · versão local preparada para revisão/publicação.
 
+> Atualização de 20/12/2026: publicação concluída. Veja [publicacao-monitoramento-2026-12-20.md](publicacao-monitoramento-2026-12-20.md). O texto abaixo registra a preparação anterior à publicação.
+
 ## Resultado e limite
 
 Implementação nos repositórios `budget-app`, `budget-api`, `auth` e `cobudget-admin`.
