@@ -24,6 +24,7 @@
               <RouterLink
                 v-for="path in paths" :key="path.route"
                 class="home-path"
+                @click="reportConversion(path.route === 'landing-casa' ? 'open_casa' : 'open_team')"
                 :to="{ name: path.route, query: acquisitionQuery($route.query) }"
               >
                 <v-icon :icon="path.icon" aria-hidden="true" />
@@ -78,6 +79,7 @@
           <p class="conversion-lead">{{ t('conversion.plansIntro') }}</p>
           <div class="conversion-action-row">
             <RouterLink class="conversion-button conversion-button--primary"
+              @click="reportConversion('compare_plans')"
               :to="{ name: 'choose-plan', query: acquisitionQuery($route.query) }">
               {{ t('conversion.compare') }}
               <v-icon icon="mdi-arrow-right" size="18" aria-hidden="true" />
@@ -122,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+import { reportConversion } from '@/services/LandingMetrics'
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ScenarioDemo from '@/components/landing/ScenarioDemo.vue'

@@ -1,6 +1,6 @@
 /** Marketing-only Meta Pixel. Never queue visits before affirmative consent. */
 import { captureMetaAttribution, clearMetaAttribution, readMetaAttribution } from './MetaAttribution'
-import { reportLandingSignal } from './LandingMetrics'
+import { reportLandingSignal, setMeasurementConsent } from './LandingMetrics'
 export const META_PIXEL_ID = '2021779511930150'
 const SCRIPT_ID = 'cobudget-meta-pixel'
 const MARKETING_PATHS = new Set(['/', '/landing', '/para-casa', '/para-negocio'])
@@ -78,29 +78,30 @@ export function getMetaCheckoutConsent(scope = 'default') {
   try { return readMetaCheckoutConsent(scope) } catch { return undefined }
 }
 
-/** Call only after the signup API has confirmed creation (201), never on a click. */
-export function trackMetaRegistration(eventId?: string) {
-  if (!consent || !enabled() || !['/login', '/oauth2/redirect'].includes(path || '') || suspended) return
-  try {
-    registrationEventId = eventId || crypto.randomUUID()
-    reconcile()
-  } catch { /* Marketing must never turn a confirmed signup into an error. */ }
-}
+const registrationPaths = new Set(['/oauth2/redirect', '/verify-email'])
 
-/** Receipt comes from an authenticated, atomic auth-server endpoint, never a query flag. */
-export async function trackMetaOAuthRegistration(eventId: string): Promise<boolean> {
-  if (!enabled() || !/^[0-9a-f-]{36}$/i.test(eventId)) return false
+export const trackMetaOAuthRegistration = (eventId: string) =>
+  trackConfirmedRegistration(eventId, '/oauth2/redirect')
+
+export const trackMetaEmailRegistration = (eventId: string) =>
+  trackConfirmedRegistration(eventId, '/verify-email')
+
+/** Only a server receipt for a confirmed account can trigger this event. */
+async function trackConfirmedRegistration(eventId: string, expectedPath: string): Promise<boolean> {
+  if (!enabled() || !/^[0-9a-f-]{36}$/i.test(eventId) || path !== expectedPath) return false
   if (!consentKnown) await new Promise<void>(resolve => {
     const done = () => { clearTimeout(timer); consentWaiters.delete(done); resolve() }
     const timer = setTimeout(done, 1000)
     consentWaiters.add(done)
   })
-  if (!consent || path !== '/oauth2/redirect' || suspended) return false
+  if (!consent || path !== expectedPath || suspended || registrationEventId !== null) return false
+  if (expectedPath === '/verify-email' && window.location.search) return false
   return new Promise<boolean>(resolve => {
     const done = (sent: boolean) => { clearTimeout(timer); registrationWaiters.delete(done); resolve(sent) }
     const timer = setTimeout(() => { registrationEventId = null; done(false) }, 1500)
     registrationWaiters.add(done)
-    trackMetaRegistration(eventId)
+    registrationEventId = eventId
+    try { reconcile() } catch { registrationEventId = null; done(false) }
   })
 }
 
@@ -110,7 +111,7 @@ function permitted() {
 }
 
 function reconcile() {
-  const registrationAllowed = consent && enabled() && !suspended && ['/login', '/oauth2/redirect'].includes(path || '') && registrationEventId !== null
+  const registrationAllowed = consent && enabled() && !suspended && registrationPaths.has(path || '') && registrationEventId !== null
   if (!permitted() && !registrationAllowed) {
     pixelWindow().fbq?.('consent', 'revoke')
     return
@@ -173,6 +174,7 @@ export function updateMetaPixelConsent(preference?: { purposes?: Record<string, 
   consent = preference?.purposes?.['5'] === true
   consentSignal = consent ? 'marketing_granted' : preference?.purposes?.['5'] === false ? 'marketing_denied' : 'marketing_unknown'
   measurementGranted = preference?.purposes?.['4'] === true
+  setMeasurementConsent(measurementGranted)
   reportLandingSignal(consentSignal)
   if (measurementGranted) reportLandingSignal('measurement_granted')
   if (consent && enabled() && path !== null && MARKETING_PATHS.has(path)) captureMetaAttribution()
@@ -199,7 +201,7 @@ export function pauseMetaPixel() {
 
 export function trackMetaPixelPage(nextPath: string) {
   if (nextPath !== path) lastTrackedPath = null
-  if (!['/login', '/oauth2/redirect'].includes(nextPath)) {
+  if (nextPath !== path) {
     registrationEventId = null
     registrationWaiters.forEach(done => done(false))
   }

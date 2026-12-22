@@ -183,6 +183,9 @@ export default {
   remove(id: string) {
     return axiosInterceptor.delete(`${SCENARIOS_API_URL}/${id}`)
   },
+  saveComparison(scenarioIds: [string, string]) {
+    return axiosInterceptor.post<{ id: string; name: string }>(`${SCENARIOS_API_URL}/comparisons`, { scenarioIds })
+  },
   list() {
     return axiosInterceptor.get<SavedScenario[]>(`${SCENARIOS_API_URL}`)
   },

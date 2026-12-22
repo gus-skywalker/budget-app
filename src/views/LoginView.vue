@@ -29,7 +29,7 @@
 
           <div class="hero-copy">
             <span class="section-tag">{{ showSignupForm ? $t('authentication.signup.title') : $t('authentication.login.title') }}</span>
-            <h1>{{ $t('authentication.hero.title') }}</h1>
+            <h1>{{ showSignupForm ? $t('conversion.signupTitle') : $t('authentication.hero.title') }}</h1>
             <p>{{ $t('authentication.hero.subtitle') }}</p>
           </div>
 
@@ -192,7 +192,7 @@
             <form @submit.prevent="userSignup">
               <button type="button" class="oauth-button" @click="loginWithGoogle">
                 <img src="https://cdn-icons-png.flaticon.com/512/281/281764.png" alt="" />
-                {{ $t('authentication.login.google_login') }}
+                {{ $t('conversion.signupGoogle') }}
               </button>
 
               <div class="form-group">
@@ -251,14 +251,14 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { observeSignupView, reportConversion } from '@/services/LandingMetrics'
+import { computed, ref, onMounted, watchPostEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/plugins/userStore'
 import { useRouter, useRoute } from 'vue-router'
 import { updateI18nLocale } from '@/i18n'
 import { readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
 import AuthService from '@/services/AuthService'
-import { trackMetaRegistration } from '@/services/MetaPixelService'
 import OnboardingOrchestrator from '@/services/OnboardingOrchestrator'
 import { clearDevQuickAccess } from '@/utils/devQuickAccess'
 import { parseApiError } from '@/utils/errorHandler'
@@ -276,6 +276,9 @@ const signupError = ref(null)
 const emailNotVerified = ref(false)
 const isResendingVerification = ref(false)
 const showSignupForm = computed(() => route.query.signup === 'true')
+watchPostEffect(onCleanup => {
+  if (showSignupForm.value) observeSignupView(onCleanup)
+})
 const chosenPlan = computed(() => route.query.redirect === '/checkout' ? findPaidPlan(route.query.plan) : undefined)
 const chosenTier = computed(() => chosenPlan.value?.id.startsWith('BUSINESS_') ? 'team' : 'casa')
 const cycleLabel = computed(() => chosenPlan.value?.billingPeriod === 'year' ? 'choosePlan.annual_label' : 'choosePlan.monthly_label')
@@ -407,6 +410,7 @@ const userLogin = async () => {
 
 const userSignup = async () => {
   if (isLoading.value) return
+  reportConversion('signup_email')
   const plan = chosenPlan.value?.id
   try {
     isLoading.value = true
@@ -421,7 +425,6 @@ const userSignup = async () => {
     const res = await AuthService.signUp(requestData)
 
     if (res.status === 201) {
-      trackMetaRegistration()
       await promptEmailVerification(plan, 'authentication.messages.signup_verify_email_notice')
     } else {
       signupError.value = t('authentication.messages.signup_failed')
@@ -509,6 +512,7 @@ const toggleForm = (isSignup) => {
 }
 
 const loginWithGoogle = () => {
+  if (showSignupForm.value) reportConversion('signup_google')
   rememberPlanSignup('google', chosenPlan.value?.id, showSignupForm.value)
   window.location.href = AuthService.getOAuthAuthorizationUrl('google')
 }

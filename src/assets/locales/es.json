@@ -1406,6 +1406,8 @@
       "open_in_decisions": "Abrir en decisiones",
       "compare_action": "Comparar",
       "comparing": "Comparando...",
+      "compare_left_scenario": "Primer escenario",
+      "compare_right_scenario": "Segundo escenario",
       "compare_save_action": "Guardar comparación",
       "compare_default_name": "Comparación de escenarios",
       "compare_name_prompt": "Pon un nombre a esta comparación",

@@ -7,7 +7,7 @@
           CoBudget
         </RouterLink>
         <nav class="conversion-nav" :aria-label="t('conversion.menu')">
-          <RouterLink :to="compareLocation">{{ t('conversion.viewPlans') }}</RouterLink>
+          <RouterLink :to="compareLocation" @click="reportConversion('compare_plans')">{{ t('conversion.viewPlans') }}</RouterLink>
           <RouterLink :to="{ name: 'login' }">{{ t('authentication.login.title') }}</RouterLink>
         </nav>
       </div>
@@ -21,7 +21,8 @@
             <h1>{{ t(`conversion.${segment}.title`) }}</h1>
             <p class="conversion-lead">{{ t(`conversion.${segment}.intro`) }}</p>
             <div class="conversion-action-row">
-              <RouterLink class="conversion-button conversion-button--primary" :to="startLocation">
+              <RouterLink class="conversion-button conversion-button--primary" :to="startLocation"
+                @click="!userStore.isAuthenticated && reportConversion('cta_hero')">
                 {{ t(`conversion.${segment}.cta`) }}
                 <v-icon icon="mdi-arrow-right" size="18" aria-hidden="true" />
               </RouterLink>
@@ -46,10 +47,11 @@
               <li v-for="index in [1, 2, 3]" :key="index">{{ t(`launchOffer.${tier}.benefit${index}`) }}</li>
             </ul>
             <div class="conversion-action-row">
-              <RouterLink class="conversion-button conversion-button--primary" :to="startLocation">
+              <RouterLink class="conversion-button conversion-button--primary" :to="startLocation"
+                @click="!userStore.isAuthenticated && reportConversion('cta_details')">
                 {{ t(`conversion.${segment}.cta`) }}
               </RouterLink>
-              <RouterLink class="conversion-button" :to="compareLocation">{{ t('conversion.compare') }}</RouterLink>
+              <RouterLink class="conversion-button" :to="compareLocation" @click="reportConversion('compare_plans')">{{ t('conversion.compare') }}</RouterLink>
             </div>
             <p class="segment-price">{{ t('conversion.reviewOffer') }}</p>
           </div>
@@ -84,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import { reportConversion } from '@/services/LandingMetrics'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'

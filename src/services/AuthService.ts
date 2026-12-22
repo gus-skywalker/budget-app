@@ -9,7 +9,10 @@ export default {
   },
 
   signUp(payload: { username: string; email: string; password: string; language?: string }): Promise<any> {
-    return axios.post(`${API_URL}/signup`, payload, { withCredentials: true })
+    return axios.post(`${API_URL}/signup`, payload, {
+      withCredentials: true,
+      params: { registrationReceipt: 'confirmation-v1' },
+    })
   },
 
   reactivate(payload: { username?: string; email: string; password: string }): Promise<any> {

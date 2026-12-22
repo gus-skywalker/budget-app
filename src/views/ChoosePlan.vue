@@ -33,7 +33,8 @@
             <ul>
               <li v-for="index in [2, 4, 5]" :key="index">{{ t(`choosePlan.free_feature_${index}`) }}</li>
             </ul>
-            <RouterLink class="conversion-button free-button" :to="freeLocation">{{ t('conversion.startFree') }}</RouterLink>
+            <RouterLink class="conversion-button free-button" :to="freeLocation"
+              @click="!userStore.isAuthenticated && reportConversion('plan_free')">{{ t('conversion.startFree') }}</RouterLink>
           </template>
         </article>
       </div>
@@ -60,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { reportConversion } from '@/services/LandingMetrics'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -104,6 +106,9 @@ function setCycle(period: BillingPeriod) {
 }
 
 function selectPlan(plan: PlanId, replace = false) {
+  if (!replace && !userStore.isAuthenticated) {
+    reportConversion(plan.startsWith('BUSINESS_') ? 'plan_team' : 'plan_casa')
+  }
   const target = userStore.isAuthenticated
     ? planCheckoutLocation(plan)
     : planSignupLocation(plan, route.query)

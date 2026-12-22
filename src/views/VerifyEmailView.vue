@@ -20,6 +20,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AuthService from '@/services/AuthService'
+import { trackMetaEmailRegistration } from '@/services/MetaPixelService'
 import { readPlanSignup } from '@/utils/planSignup'
 import { readInviteAcceptanceContext } from '@/utils/inviteAcceptanceContext'
 
@@ -39,8 +40,15 @@ onMounted(async () => {
   }
 
   try {
-    await AuthService.verifyEmail(token)
+    const response = await AuthService.verifyEmail(token)
     success.value = true
+    const receipt = response.data?.registrationEventId
+    if (typeof receipt === 'string' && route.name === 'verify-email') {
+      // The Pixel must never read the email verification token from the page URL.
+      void router.replace({ name: 'verify-email' }).then(failure => {
+        if (!failure) return trackMetaEmailRegistration(receipt)
+      }).catch(() => { /* Verification already succeeded. */ })
+    }
   } catch (error: any) {
     const reason = error?.response?.data?.message || error?.response?.data?.error || ''
     if (String(reason).includes('TOKEN_EXPIRED')) {

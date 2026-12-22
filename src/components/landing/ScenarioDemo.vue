@@ -17,7 +17,7 @@
 
       <div class="demo-options" role="group" :aria-label="t('conversion.shared.choose')">
         <button v-for="(label, index) in options" :key="label" type="button"
-          :aria-pressed="selected === index" @click="selected = index">
+          :aria-pressed="selected === index" @click="selectOption(index)">
           {{ label }}
         </button>
       </div>
@@ -31,7 +31,7 @@
     <template v-else>
       <div class="demo-options" role="group" :aria-label="t('conversion.compareOptions')">
         <button v-for="(label, index) in options" :key="label" type="button"
-          :aria-pressed="selected === index" @click="selected = index">
+          :aria-pressed="selected === index" @click="selectOption(index)">
           {{ label }}
         </button>
       </div>
@@ -73,12 +73,18 @@
 </template>
 
 <script setup lang="ts">
+import { reportConversion } from '@/services/LandingMetrics'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ kind: 'casa' | 'shared' | 'negocio' }>()
 const { t, locale } = useI18n()
 const selected = ref(0)
+function selectOption(index: number) {
+  if (index === selected.value) return
+  selected.value = index
+  reportConversion('demo_changed')
+}
 const householdBalances = [680, 260, 520, 510, 390, 460]
 const businessBalances = [18000, 14000, 11000, 18000, 24000, 30000]
 const baseline = computed(() => props.kind === 'negocio' ? businessBalances : householdBalances)

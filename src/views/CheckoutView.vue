@@ -183,6 +183,11 @@
                         <p v-if="hasFreeTrial">{{ t('checkout.promo_dialog_trial_body', { days: trialDays }) }}</p>
                         <p v-else>{{ t('checkout.promo_dialog_body') }}</p>
                     </div>
+                    <template v-if="formattedPromoPrice && promotionClaim">
+                        <p v-if="hasFreeTrial">{{ t('checkout.promo_after_trial', { amount: formattedPromoPrice }) }}</p>
+                        <p v-else>{{ t('checkout.promo_summary', { amount: formattedPromoPrice, percent: promotionClaim.discountPercent }) }}</p>
+                        <p>{{ t('checkout.promo_recurring', { amount: formattedPlanPrice }) }}</p>
+                    </template>
                     <p>{{ t('conversion.confirmPayment') }}</p>
                 </v-card-text>
                 <v-card-actions class="promo-dialog__actions">

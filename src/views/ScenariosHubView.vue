@@ -19,6 +19,36 @@
         </div>
         <div class="cb-card__body scenarios-body">
 
+          <section v-if="canWriteScenarios && savedScenarios.length >= 2" class="comparison-entry">
+            <v-btn variant="outlined" color="primary" :aria-expanded="comparisonOpen"
+              aria-controls="scenario-comparison" @click="comparisonOpen = !comparisonOpen">
+              {{ t('planning.scenarios.compare_title') }}
+            </v-btn>
+            <div v-if="comparisonOpen" id="scenario-comparison" class="comparison-panel">
+              <p>{{ t('planning.scenarios.compare_subtitle') }}</p>
+              <div class="comparison-grid">
+                <v-select v-for="side in ['left', 'right'] as const" :key="side" v-model="comparison[side]"
+                  :label="t(`planning.scenarios.compare_${side}_scenario`)"
+                  :items="savedScenarios.filter(scenario => scenario.id !== comparison[side === 'left' ? 'right' : 'left'])"
+                  item-title="name" item-value="id" variant="outlined" hide-details="auto" :disabled="savingComparison" />
+              </div>
+              <div v-if="selectedScenarios.length === 2" class="comparison-grid">
+                <article v-for="scenario in selectedScenarios" :key="scenario.id" class="comparison-option">
+                  <h4>{{ scenario.name }}</h4>
+                  <p>{{ t('planning.scenarios.monthly_impact') }} · {{ formatCurrency(scenarioMonthlyImpact(scenario)) }}</p>
+                  <p v-if="scenario.summary">{{ scenario.summary }}</p>
+                </article>
+              </div>
+              <v-btn color="primary" :loading="savingComparison"
+                :disabled="selectedScenarios.length !== 2 || Boolean(comparisonSaved)"
+                @click="saveSelectedComparison">
+                {{ t('planning.scenarios.compare_save_action') }}
+              </v-btn>
+              <p v-if="comparisonSaved" role="status">{{ comparisonSaved }}</p>
+              <alert-strip v-if="comparisonError" variant="risk" :description="comparisonError" />
+            </div>
+          </section>
+
           <div v-if="isLoading" class="cb-empty-state">
             <v-icon size="40" color="var(--cb-ink-muted)">mdi-timer-sand</v-icon>
             <p>{{ t('planning.scenarios.comparing') }}</p>
@@ -144,11 +174,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { decisionActionErrorKey, decisionLocksScenario } from '@/utils/decisionLifecycle'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ScenarioService, { type SavedScenario } from '@/services/ScenarioService'
+import { isAxiosError } from 'axios'
 import DecisionService from '@/services/DecisionService'
 import { useUserStore } from '@/plugins/userStore'
 import PageHeader from '@/components/PageHeader.vue'
@@ -167,6 +198,35 @@ const savedScenarios = ref<SavedScenario[]>([])
 const scenariosLockedForMutation = ref<Set<string>>(new Set())
 const scenariosWithAnyDecision = ref<Set<string>>(new Set())
 const canWriteScenarios = computed(() => userStore.canWrite)
+
+const comparisonOpen = ref(false)
+const comparison = reactive({ left: '', right: '' })
+const savingComparison = ref(false)
+const comparisonSaved = ref('')
+const comparisonError = ref('')
+const selectedScenarios = computed(() =>
+  [comparison.left, comparison.right].flatMap(id => savedScenarios.value.find(scenario => scenario.id === id) ?? [])
+)
+watch(comparison, () => {
+  comparisonSaved.value = ''
+  comparisonError.value = ''
+})
+
+async function saveSelectedComparison() {
+  const [left, right] = selectedScenarios.value
+  if (!left || !right || left.id === right.id || savingComparison.value) return
+  savingComparison.value = true
+  comparisonError.value = ''
+  try {
+    const { data } = await ScenarioService.saveComparison([left.id, right.id])
+    comparisonSaved.value = t('planning.scenarios.compare_save_success', { name: data.name })
+  } catch (error) {
+    comparisonError.value = t(isAxiosError(error) && error.response?.status === 403
+      ? 'planning.scenarios.advanced_scenarios_locked' : 'planning.scenarios.compare_save_error')
+  } finally {
+    savingComparison.value = false
+  }
+}
 
 const formatCurrency = (value: number) =>
   Number(value || 0).toLocaleString(
@@ -332,6 +392,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.comparison-entry { margin-bottom: 16px; }
+.comparison-panel { display: grid; justify-items: start; gap: 12px; margin-top: 12px; }
+.comparison-grid { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 12px; }
+.comparison-option { border: 1px solid var(--cb-border); border-radius: 10px; padding: 12px; }
+
 .saved-scenario-open { text-align: left; color: inherit; font: inherit; border-radius: 4px; }
 .saved-scenario-open:focus-visible { outline: 3px solid var(--cb-primary); outline-offset: 3px; }
 .scenarios-subtitle {

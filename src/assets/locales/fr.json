@@ -1393,6 +1393,8 @@
       "open_in_decisions": "Ouvrir dans décisions",
       "compare_action": "Comparer",
       "comparing": "Comparaison...",
+      "compare_left_scenario": "Premier scénario",
+      "compare_right_scenario": "Deuxième scénario",
       "compare_save_action": "Enregistrer la comparaison",
       "compare_default_name": "Comparaison de scénarios",
       "compare_name_prompt": "Donnez un nom à cette comparaison",

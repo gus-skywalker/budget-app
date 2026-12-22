@@ -2154,6 +2154,8 @@
       "advanced_scenarios_locked_cta": "Cenário avançado",
       "compare_action": "Comparar",
       "comparing": "Comparando...",
+      "compare_left_scenario": "Primeiro cenário",
+      "compare_right_scenario": "Segundo cenário",
       "compare_save_action": "Salvar comparação",
       "compare_default_name": "Comparação de cenários",
       "compare_name_prompt": "Dê um nome para esta comparação",
