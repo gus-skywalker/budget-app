@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { compileStyle, parse } from '@vue/compiler-sfc'
 import choosePlanSource from '@/views/ChoosePlan.vue?raw'
@@ -7,8 +8,8 @@ import notificationSource from '@/components/NotificationBellDropdown.vue?raw'
 
 function compiledStyle(source: string, filename: string): string {
   const { descriptor } = parse(source)
-  const style = descriptor.styles[0]
-  expect(style).toBeDefined()
+  const style = descriptor.styles.find(block => !block.src)
+  if (!style) throw new Error(`Missing inline styles in ${filename}`)
 
   const { code, errors } = compileStyle({
     source: style.content,
@@ -21,11 +22,13 @@ function compiledStyle(source: string, filename: string): string {
 }
 
 describe('light visual polish stays within its intended pages', () => {
-  it('scopes the plan palette and offer actions to the plan page', () => {
+  it('keeps plan card styling scoped and the shared palette within public conversion pages', () => {
     const css = compiledStyle(choosePlanSource, 'ChoosePlan.vue')
-    expect(css).toContain('.v-theme--light #choose-plan-page .plan-offer__primary')
-    expect(css).toContain('.v-theme--light #choose-plan-page .feature-context')
-    expect(css).not.toMatch(/(?:^|})\s*\.v-theme--light\s*\{/m)
+    const conversionStyles = readFileSync('src/assets/styles/landingConversion.css', 'utf8')
+    expect(css).toContain('.plan-card[data-v-visual-polish-test]')
+    expect(conversionStyles).toContain('.conversion-page {')
+    expect(conversionStyles).toContain('.conversion-page .conversion-button--primary')
+    expect(conversionStyles).not.toMatch(/(?:^|})\s*\.v-theme--light\s*\{/m)
   })
 
   it('limits the blog accents to its authenticated route', () => {

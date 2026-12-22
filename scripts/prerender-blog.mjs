@@ -14,7 +14,7 @@ const vite = await createServer({
 })
 try {
   const { getBlogTemplateEntries } = await vite.ssrLoadModule('/src/content/blogTemplates.ts')
-  const { getBlogMetadata } = await vite.ssrLoadModule('/src/services/BlogMetadata.ts')
+  const { getBlogMetadata, getLandingMetadata, publicLandingPaths } = await vite.ssrLoadModule('/src/services/BlogMetadata.ts')
   const entries = getBlogTemplateEntries('pt')
   if (new Set(entries.map((entry) => entry.slug)).size !== entries.length)
     throw new Error('Duplicate blog slug')
@@ -34,7 +34,8 @@ try {
     '<nav aria-label="Navegação"><a href="/">CoBudget</a><a href="/blog">Blog</a><a href="/choose-plan">Conhecer os planos</a></nav>'
   const wrap = (content) => `<main class="blog-prerender">${header}${content}</main>`
   const page = (path, body) => {
-    const { title, description, canonical, schema } = getBlogMetadata(path, 'pt')
+    const { title, description, canonical } = getLandingMetadata(path) ?? getBlogMetadata(path, 'pt')
+    const { schema } = getBlogMetadata(path, 'pt')
     if (!canonical) throw new Error(`Missing canonical for ${path}`)
     let html = base.replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(title)}</title>`)
     for (const [attr, key, value] of [
@@ -54,10 +55,14 @@ try {
       : ''
     html = html.replace(
       '</head>',
-      `<link rel="canonical" href="${canonical}" /><meta property="og:url" content="${canonical}" />${structured}${style}</head>`
+      `<link rel="canonical" href="${canonical}" /><meta property="og:url" content="${canonical}" />${structured}${body ? style : ''}</head>`
     )
     if (!html.includes('<div id="app"></div>')) throw new Error('Missing app mount point')
-    return html.replace('<div id="app"></div>', `<div id="app">${wrap(body)}</div>`)
+    return body ? html.replace('<div id="app"></div>', `<div id="app">${wrap(body)}</div>`) : html
+  }
+  for (const path of [...publicLandingPaths, '/landing']) {
+    const file = path === '/' ? 'home.html' : `${path.slice(1)}.html`
+    await writeFile(resolve(root, 'dist', file), page(path))
   }
   const routes = ['/blog']
   for (const entry of entries) {

@@ -18,14 +18,8 @@
         <span class="close-btn">&times;</span>
       </div>
     </transition>
-    <transition name="fade">
-      <div v-if="signupSuccess" class="snackbar success-snackbar" @click="closeNotification('signupSuccess')">
-        {{ signupSuccess }}
-        <span class="close-btn">&times;</span>
-      </div>
-    </transition>
 
-    <div class="auth-shell">
+    <div class="auth-shell" :class="{ 'auth-shell--signup': showSignupForm || chosenPlan }">
       <section class="auth-hero">
         <div class="hero-card">
           <button class="brand-link" type="button" @click="router.push({ name: 'landing' })">
@@ -64,6 +58,19 @@
 
       <section class="auth-panel">
         <div class="panel-card">
+          <RouterLink v-if="showSignupForm || chosenPlan" class="signup-brand" :to="{ name: 'landing' }">
+            <img src="/logo.jpg" width="32" height="32" alt="" /> CoBudget
+          </RouterLink>
+          <aside v-if="chosenPlan" class="signup-plan" :aria-label="t('conversion.yourPlan')">
+            <span>{{ t('conversion.yourPlan') }}</span>
+            <strong>{{ t(`launchOffer.${chosenTier}.name`) }} · {{ t(cycleLabel) }}</strong>
+            <p>{{ t('conversion.regularPrice') }} · {{ formatPublicPlanPrice(chosenPlan.amount, locale) }} / {{ t(periodLabel) }}</p>
+            <p>{{ t('conversion.reviewSignup') }}</p>
+            <RouterLink :to="{
+              name: 'choose-plan',
+              query: { ...acquisitionQuery(route.query), segment: chosenTier === 'casa' ? 'casa' : 'negocio', cycle: chosenPlan.billingPeriod === 'year' ? 'annual' : undefined }
+            }">{{ t('conversion.compare') }}</RouterLink>
+          </aside>
           <div class="panel-header">
             <div class="panel-switch">
               <button
@@ -111,7 +118,8 @@
                 <input
                   id="email"
                   type="email"
-                  v-model="userData.email"
+                  v-model.trim="userData.email"
+                  autocomplete="username"
                   :placeholder="$t('authentication.login.email_label')"
                   @input="resetEmailValidation"
                   @blur="validateEmail"
@@ -128,6 +136,7 @@
                     id="password"
                     :type="showPassword ? 'text' : 'password'"
                     v-model="userData.password"
+                    autocomplete="current-password"
                     :placeholder="$t('authentication.login.password_label')"
                     required
                   />
@@ -151,7 +160,7 @@
                 <span v-else>{{ $t('authentication.login.login_button') }}</span>
               </button>
 
-              <div v-if="emailNotVerified" class="verification-help">
+              <div v-if="emailNotVerified" class="verification-help" role="status">
                 <p class="verification-help-text">{{ $t('authentication.messages.email_not_verified') }}</p>
                 <button
                   type="button"
@@ -181,14 +190,19 @@
 
           <div v-else class="auth-form">
             <form @submit.prevent="userSignup">
-              <div class="form-group">
-                <label for="username">{{ $t('authentication.signup.username_label') }}</label>
-                <input id="username" type="text" v-model="signupData.username" :placeholder="$t('authentication.signup.username_label')" required />
-              </div>
+              <button type="button" class="oauth-button" @click="loginWithGoogle">
+                <img src="https://cdn-icons-png.flaticon.com/512/281/281764.png" alt="" />
+                {{ $t('authentication.login.google_login') }}
+              </button>
 
               <div class="form-group">
                 <label for="signup-email">{{ $t('authentication.signup.email_label') }}</label>
-                <input id="signup-email" type="email" v-model="signupData.email" :placeholder="$t('authentication.signup.email_label')" required />
+                <input id="signup-email" v-model.trim="signupData.email" type="email" autocomplete="email" required />
+              </div>
+
+              <div class="form-group">
+                <label for="username">{{ $t('authentication.signup.username_label') }}</label>
+                <input id="username" v-model.trim="signupData.username" type="text" autocomplete="username" required />
               </div>
 
               <div class="form-group password-field">
@@ -198,7 +212,7 @@
                     id="signup-password"
                     :type="showPassword ? 'text' : 'password'"
                     v-model="signupData.password"
-                    :placeholder="$t('authentication.signup.password_label')"
+                    autocomplete="new-password"
                     required
                   />
                   <button
@@ -208,27 +222,6 @@
                     :title="showPassword ? $t('authentication.common.hide_password') : $t('authentication.common.show_password')"
                   >
                     <v-icon size="18">{{ showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline' }}</v-icon>
-                  </button>
-                </div>
-              </div>
-
-              <div class="form-group password-field">
-                <label for="confirmPassword">{{ $t('authentication.signup.confirm_password_label') }}</label>
-                <div class="password-input-wrapper">
-                  <input
-                    id="confirmPassword"
-                    :type="showConfirmPassword ? 'text' : 'password'"
-                    v-model="signupData.confirmPassword"
-                    :placeholder="$t('authentication.signup.confirm_password_label')"
-                    required
-                  />
-                  <button
-                    type="button"
-                    class="toggle-password"
-                    @click="toggleConfirmPasswordVisibility"
-                    :title="showConfirmPassword ? $t('authentication.common.hide_password') : $t('authentication.common.show_password')"
-                  >
-                    <v-icon size="18">{{ showConfirmPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline' }}</v-icon>
                   </button>
                 </div>
               </div>
@@ -258,7 +251,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/plugins/userStore'
 import { useRouter, useRoute } from 'vue-router'
@@ -269,28 +262,29 @@ import { trackMetaRegistration } from '@/services/MetaPixelService'
 import OnboardingOrchestrator from '@/services/OnboardingOrchestrator'
 import { clearDevQuickAccess } from '@/utils/devQuickAccess'
 import { parseApiError } from '@/utils/errorHandler'
+import { acquisitionQuery, findPaidPlan, rememberPlanSignup } from '@/utils/planSignup'
+import { formatPublicPlanPrice } from '@/utils/pricing'
 
 const router = useRouter()
 const route = useRoute()
 const { t, locale } = useI18n()
 const userData = ref({ email: '', password: '' })
-const signupData = ref({ email: '', password: '', confirmPassword: '', username: '' })
+const signupData = ref({ email: '', password: '', username: '' })
 const error = ref(null)
 const loginSuccess = ref(null)
 const signupError = ref(null)
-const signupSuccess = ref(null)
 const emailNotVerified = ref(false)
 const isResendingVerification = ref(false)
-const showSignupForm = ref(false)
+const showSignupForm = computed(() => route.query.signup === 'true')
+const chosenPlan = computed(() => route.query.redirect === '/checkout' ? findPaidPlan(route.query.plan) : undefined)
+const chosenTier = computed(() => chosenPlan.value?.id.startsWith('BUSINESS_') ? 'team' : 'casa')
+const cycleLabel = computed(() => chosenPlan.value?.billingPeriod === 'year' ? 'choosePlan.annual_label' : 'choosePlan.monthly_label')
+const periodLabel = computed(() => chosenPlan.value?.billingPeriod === 'year' ? 'launchOffer.perYear' : 'launchOffer.perMonth')
 const isLoading = ref(false)
 const showPassword = ref(false)
-const showConfirmPassword = ref(false)
 const emailValid = ref(true)
 
 onMounted(() => {
-  if (route.query && route.query.signup === 'true') {
-    toggleForm(true)
-  }
   if (route.query && typeof route.query.oauthError === 'string') {
     const oauthError = route.query.oauthError
     const purgeAfter = typeof route.query.purgeAfter === 'string' ? route.query.purgeAfter : null
@@ -348,6 +342,7 @@ const getLoginErrorMessage = (err) => {
 }
 
 const userLogin = async () => {
+  if (isLoading.value) return
   try {
     isLoading.value = true
     emailNotVerified.value = false
@@ -355,6 +350,7 @@ const userLogin = async () => {
 
     const res = await AuthService.signIn(userData.value)
     if (res.data) {
+      if (chosenPlan.value) rememberPlanSignup('email', undefined)
       clearDevQuickAccess()
       store.handleSigninResponse(res.data)
       updateI18nLocale(res.data.language || 'PT')
@@ -371,17 +367,17 @@ const userLogin = async () => {
         typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
           ? window.localStorage.getItem('selectedPlan')
           : null
-      const normalizedRedirect = typeof redirectTarget === 'string' ? redirectTarget : ''
-      const billingFlowPlan = typeof route.query.plan === 'string' && route.query.plan.trim()
-        ? route.query.plan.trim()
-        : storedSelectedPlan?.trim() || null
-      const isBillingFlow = normalizedRedirect.startsWith('/choose-plan') || normalizedRedirect.startsWith('/checkout')
+      const redirectPath = typeof redirectTarget === 'string' ? router.resolve(redirectTarget) : null
+      const isBillingFlow = redirectPath?.name === 'choose-plan' || redirectPath?.name === 'checkout'
+      const billingFlowPlan = isBillingFlow
+        ? findPaidPlan(redirectPath.query.plan) ?? findPaidPlan(route.query.plan) ?? findPaidPlan(storedSelectedPlan)
+        : undefined
 
       const onboarding = await OnboardingOrchestrator.resolvePostAuthRoute({
         router,
         userStore: store,
-        redirect: isBillingFlow && billingFlowPlan ? '/checkout' : redirectTarget,
-        plan: isBillingFlow ? billingFlowPlan : route.query.plan,
+        redirect: billingFlowPlan ? '/checkout' : redirectTarget,
+        plan: billingFlowPlan?.id,
         defaultRedirect: '/dashboard'
       })
 
@@ -410,13 +406,8 @@ const userLogin = async () => {
 }
 
 const userSignup = async () => {
-  if (signupData.value.password !== signupData.value.confirmPassword) {
-    signupError.value = t('authentication.messages.password_mismatch')
-    setTimeout(() => {
-      signupError.value = null
-    }, 4000)
-    return
-  }
+  if (isLoading.value) return
+  const plan = chosenPlan.value?.id
   try {
     isLoading.value = true
 
@@ -431,19 +422,7 @@ const userSignup = async () => {
 
     if (res.status === 201) {
       trackMetaRegistration()
-      const createdEmail = signupData.value.email
-      signupSuccess.value = t('authentication.messages.signup_success_ready')
-      setTimeout(() => {
-        signupSuccess.value = null
-        clearSignupForm()
-        toggleForm(false)
-        userData.value.email = createdEmail
-        emailNotVerified.value = true
-        loginSuccess.value = t('authentication.messages.signup_verify_email_notice')
-        setTimeout(() => {
-          loginSuccess.value = null
-        }, 7000)
-      }, 3000)
+      await promptEmailVerification(plan, 'authentication.messages.signup_verify_email_notice')
     } else {
       signupError.value = t('authentication.messages.signup_failed')
       setTimeout(() => {
@@ -468,19 +447,7 @@ const userSignup = async () => {
           password: signupData.value.password
         })
 
-        const reactivatedEmail = signupData.value.email
-        signupSuccess.value = t('authentication.messages.signup_success_ready')
-        setTimeout(() => {
-          signupSuccess.value = null
-          clearSignupForm()
-          toggleForm(false)
-          userData.value.email = reactivatedEmail
-          emailNotVerified.value = true
-          loginSuccess.value = t('authentication.messages.reactivation_success_verify_email')
-          setTimeout(() => {
-            loginSuccess.value = null
-          }, 7000)
-        }, 1200)
+        await promptEmailVerification(plan, 'authentication.messages.reactivation_success_verify_email')
         return
       } catch (reactivationError) {
         console.error('Reactivation error:', reactivationError)
@@ -496,6 +463,18 @@ const userSignup = async () => {
   }
 }
 
+const promptEmailVerification = async (plan, messageKey) => {
+  rememberPlanSignup('email', plan)
+  userData.value.email = signupData.value.email
+  clearSignupForm()
+  emailNotVerified.value = true
+  loginSuccess.value = t(messageKey)
+  await toggleForm(false)
+  setTimeout(() => {
+    loginSuccess.value = null
+  }, 7000)
+}
+
 const resendVerificationEmail = async () => {
   if (!userData.value.email) {
     error.value = t('authentication.login.invalid_email')
@@ -504,6 +483,7 @@ const resendVerificationEmail = async () => {
   try {
     isResendingVerification.value = true
     await AuthService.resendVerification(userData.value.email)
+    if (chosenPlan.value) rememberPlanSignup('email', chosenPlan.value.id)
     loginSuccess.value = t('authentication.messages.resend_verification_success')
     setTimeout(() => {
       loginSuccess.value = null
@@ -519,15 +499,17 @@ const resendVerificationEmail = async () => {
 }
 
 const clearSignupForm = () => {
-  signupData.value = { email: '', password: '', confirmPassword: '', username: '' }
+  signupData.value = { email: '', password: '', username: '' }
 }
 
 const toggleForm = (isSignup) => {
-  showSignupForm.value = isSignup
+  if (isSignup === showSignupForm.value) return
   if (isSignup) clearSignupForm()
+  return router.replace({ query: { ...route.query, signup: isSignup ? 'true' : undefined } })
 }
 
 const loginWithGoogle = () => {
+  rememberPlanSignup('google', chosenPlan.value?.id, showSignupForm.value)
   window.location.href = AuthService.getOAuthAuthorizationUrl('google')
 }
 
@@ -537,10 +519,6 @@ const goToForgotPassword = () => {
 
 const togglePasswordVisibility = () => {
   showPassword.value = !showPassword.value
-}
-
-const toggleConfirmPasswordVisibility = () => {
-  showConfirmPassword.value = !showConfirmPassword.value
 }
 
 const validateEmail = () => {
@@ -556,7 +534,6 @@ const closeNotification = (type) => {
   if (type === 'error') error.value = null
   if (type === 'success') loginSuccess.value = null
   if (type === 'signupError') signupError.value = null
-  if (type === 'signupSuccess') signupSuccess.value = null
 }
 </script>
 
@@ -1075,7 +1052,34 @@ input:focus {
   text-decoration: underline;
 }
 
+.signup-brand {
+  display: none;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+.signup-brand img { border-radius: 7px; }
+.signup-plan {
+  display: grid;
+  gap: 5px;
+  padding: 13px 16px;
+  margin: 0 0 16px;
+  border-left: 3px solid #a4411c;
+  border-radius: 0 10px 10px 0;
+  background: #f6e9d9;
+  color: #1c2c43;
+}
+.signup-plan span { font-size: .79rem; font-weight: 750; }
+.signup-plan p { margin: 0; font-size: .91rem; }
+.signup-plan a { width: fit-content; font-size: .91rem; font-weight: 700; text-underline-offset: 3px; }
+
 @media (max-width: 1024px) {
+  .auth-shell--signup .auth-hero { display: none; }
+  .auth-shell--signup .signup-brand { display: inline-flex; }
   .auth-shell {
     grid-template-columns: 1fr;
   }

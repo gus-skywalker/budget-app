@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import CheckoutView from '@/views/CheckoutView.vue'
 import pt from '@/assets/locales/pt.json'
+import conversion from '@/assets/locales/modules/landingConversion'
 import { readBillingCheckoutContext } from '@/services/BillingWorkspaceContext'
 
 const mocks = vi.hoisted(() => ({
@@ -67,6 +68,28 @@ describe('Checkout launch promotion', () => {
       promotionDiscountPercent: 27,
     }))
     expect(checkout.error).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('requires an explicit continuation at the regular price if the promotion cannot be confirmed', async () => {
+    mocks.claim.mockRejectedValueOnce(new Error('Promotion campaign is not active'))
+    const wrapper = mount({ ...CheckoutView, render: () => null }, {
+      global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages: { pt: { ...pt, conversion: conversion.pt } } })] },
+    })
+    await flushPromises()
+
+    const checkout = wrapper.vm as any
+    expect(checkout.canContinueAtRegularPrice).toBe(true)
+    expect(checkout.promotionDialogOpen).toBe(false)
+    expect(mocks.startSubscription).not.toHaveBeenCalled()
+    expect(readBillingCheckoutContext()?.promotionClaimId).toBeFalsy()
+
+    await checkout.continueCheckout()
+    expect(mocks.startSubscription).toHaveBeenCalledWith(expect.objectContaining({
+      plan: mocks.route.query.plan,
+      promotionClaimId: null,
+      promotionDiscountPercent: null,
+    }))
     wrapper.unmount()
   })
 })

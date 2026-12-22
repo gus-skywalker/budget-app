@@ -77,7 +77,7 @@ const readQueryString = (query: Record<string, unknown> | undefined, key: string
 const sanitizeRedirectPath = (candidate: unknown, fallback: string): string => {
   const raw = normalizeString(candidate) || fallback
   if (!raw.startsWith('/')) return fallback
-  if (raw.startsWith('//')) return fallback
+  if (raw.startsWith('//') || raw.includes('\\')) return fallback
   if (ABSOLUTE_URL_PATTERN.test(raw)) return fallback
   return raw
 }
@@ -163,7 +163,7 @@ export const resolvePostAuthRoute = async (
   if (!hasWorkspaces && !requiresTenantContext) {
     return {
       state: requiresBusinessTenant ? 'READY_BILLING_DECISION' : 'READY',
-      route: { path: targetPath },
+      route: targetPath,
       targetPath
     }
   }
@@ -209,7 +209,7 @@ export const resolvePostAuthRoute = async (
 
   return {
     state: requiresBusinessTenant ? 'READY_BILLING_DECISION' : 'READY',
-    route: { path: targetPath },
+    route: targetPath,
     targetPath,
     selectedWorkspaceId: userStore.getCurrentWorkspaceId || undefined
   }

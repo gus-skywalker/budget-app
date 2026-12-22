@@ -1,8 +1,26 @@
 import { getBlogTemplateEntry } from '@/content/blogTemplates'
+import conversion from '@/assets/locales/modules/landingConversion'
 
 const SITE_TITLE = 'CoBudget | Organize suas finanças com clareza'
 const SITE_DESCRIPTION = 'CoBudget ajuda você a organizar suas finanças com clareza.'
 let active = false
+
+const landingCopy = conversion.pt
+const landingPages = {
+  '/': [landingCopy.homeTitle, landingCopy.homeIntro],
+  '/para-casa': [landingCopy.casa.title, landingCopy.casa.intro],
+  '/para-negocio': [landingCopy.negocio.title, landingCopy.negocio.intro],
+  '/choose-plan': [landingCopy.plansTitle, landingCopy.plansIntro],
+} as const
+export const publicLandingPaths = Object.keys(landingPages)
+
+export function getLandingMetadata(url: string) {
+  const path = url.split(/[?#]/, 1)[0].replace(/\/$/, '') || '/'
+  const canonicalPath = (path === '/landing' ? '/' : path) as keyof typeof landingPages
+  if (!Object.prototype.hasOwnProperty.call(landingPages, canonicalPath)) return null
+  const [title, description] = landingPages[canonicalPath]
+  return { title: `${title} | CoBudget`, description, canonical: `https://cobudget.app${canonicalPath}` }
+}
 
 /** Shared by the HTML build and client navigation. Ignore query strings and fragments. */
 export function getBlogMetadata(url: string, locale = 'pt') {
@@ -48,11 +66,14 @@ export function getBlogMetadata(url: string, locale = 'pt') {
   return { isBlog, title, description, canonical, language, schema }
 }
 
-/** Public blog metadata only; leave unrelated page metadata alone. */
+/** Update public page metadata and restore the defaults when leaving public content. */
 export function updateBlogMetadata(path: string, locale = 'pt') {
-  const { isBlog, title, description, canonical, language, schema } = getBlogMetadata(path, locale)
-  if (!isBlog && !active) return
-  active = isBlog
+  const landing = getLandingMetadata(path)
+  const blog = getBlogMetadata(path, locale)
+  const { title, description, canonical } = landing ?? blog
+  const { isBlog, schema, language } = blog
+  if (!isBlog && !landing && !active) return
+  active = isBlog || Boolean(landing)
   document.title = title
   for (const [attribute, name, content] of [
     ['name', 'description', description],

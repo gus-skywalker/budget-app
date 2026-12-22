@@ -33,6 +33,13 @@ app.get('/blog/articles/:slug', (req, res) => {
 app.use('/blog', (_req, res) => res.sendStatus(404))
 app.use('/blog-assets', express.static(path.join(__dirname, 'dist/blog-assets'), { maxAge: '1h' }), (_req, res) => res.sendStatus(404))
 
+app.get(['/', '/landing', '/para-casa', '/para-negocio', '/choose-plan'], (req, res, next) => {
+  const page = req.path.replace(/^\/|\/$/g, '') || 'home'
+  res.sendFile(path.join(__dirname, 'dist', `${page}.html`), err => {
+    if (err && !res.headersSent) next()
+  })
+})
+
 // Serve static files from the 'dist' directory
 app.use(express.static(path.join(__dirname, 'dist')))
 

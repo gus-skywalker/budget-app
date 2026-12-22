@@ -73,5 +73,6 @@ describe('public blog metadata across route transitions', () => {
     )
     updateBlogMetadata('/choose-plan')
     expect(document.querySelector('meta[data-blog-robots]')).toBeNull()
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://cobudget.app/choose-plan')
   })
 })

@@ -83,7 +83,7 @@ describe('OnboardingOrchestrator', () => {
     )
 
     expect(result.state).toBe('READY')
-    expect(result.route).toEqual({ path: '/dashboard' })
+    expect(result.route).toBe('/dashboard')
     expect(selectWorkspace).toHaveBeenCalledWith('workspace-1')
   })
 
@@ -102,7 +102,7 @@ describe('OnboardingOrchestrator', () => {
     )
 
     expect(result.state).toBe('READY')
-    expect(result.route).toEqual({ path: '/checkout?plan=BUSINESS_MONTHLY' })
+    expect(result.route).toBe('/checkout?plan=BUSINESS_MONTHLY')
   })
 
   it('requires workspace selection while choosing a business plan', async () => {

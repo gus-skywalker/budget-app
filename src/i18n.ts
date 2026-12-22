@@ -4,6 +4,7 @@ import pt from './assets/locales/pt.json'
 import fr from './assets/locales/fr.json'
 import es from './assets/locales/es.json'
 import landingPageMessages from './assets/locales/modules/landingPage'
+import landingConversion from './assets/locales/modules/landingConversion'
 import contentExperienceMessages from './assets/locales/modules/contentExperience'
 import { useUserStore } from './plugins/userStore'
 import { toUiLocale, type UiLocale } from './utils/languageUtils'
@@ -11,10 +12,10 @@ import { toUiLocale, type UiLocale } from './utils/languageUtils'
 type Locale = UiLocale
 
 const messages: Record<Locale, any> = {
-  en: { ...en, ...landingPageMessages.en, ...contentExperienceMessages.en },
-  pt: { ...pt, ...landingPageMessages.pt, ...contentExperienceMessages.pt },
-  fr: { ...fr, ...landingPageMessages.fr, ...contentExperienceMessages.fr },
-  es: { ...es, ...landingPageMessages.es, ...contentExperienceMessages.es }
+  en: { ...en, ...landingPageMessages.en, ...contentExperienceMessages.en, conversion: landingConversion.en },
+  pt: { ...pt, ...landingPageMessages.pt, ...contentExperienceMessages.pt, conversion: landingConversion.pt },
+  fr: { ...fr, ...landingPageMessages.fr, ...contentExperienceMessages.fr, conversion: landingConversion.fr },
+  es: { ...es, ...landingPageMessages.es, ...contentExperienceMessages.es, conversion: landingConversion.es }
 }
 
 /**

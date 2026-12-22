@@ -153,3 +153,11 @@ export const buildBillingPricingContext = (params: {
     uiLocale: params.uiLocale || null
   }
 }
+
+export function formatPublicPlanPrice(amountInBRL: number, uiLocale: string) {
+  return formatConvertedPriceFromBRL({
+    amountInBRL,
+    targetCurrency: resolvePricingCurrency({ locale: uiLocale }),
+    uiLocale,
+  })
+}

@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router'
 import AuthService from '@/services/AuthService'
 import { trackMetaOAuthRegistration } from '@/services/MetaPixelService'
 import { updateI18nLocale } from '@/i18n'
+import { readPlanSignup, rememberPlanSignup } from '@/utils/planSignup'
 import OnboardingOrchestrator from '@/services/OnboardingOrchestrator'
 import { readInviteAcceptanceContext, readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
 
@@ -21,17 +22,23 @@ const extractTokenFromUrl = async () => {
   const purgeAfter = urlParams.get('purgeAfter')
   let token = urlParams.get('accessToken')
   const inviteContext = readInviteAcceptanceContext()
-  const redirect = readInviteAcceptanceRedirect() || urlParams.get('redirect') || null
-  const plan = urlParams.get('plan')
+  const continuation = readPlanSignup('google')
+  const redirect = readInviteAcceptanceRedirect() || (continuation ? '/checkout' : urlParams.get('redirect'))
+  const plan = continuation?.plan ?? urlParams.get('plan')
+  const loginQuery = continuation
+    ? { redirect: '/checkout', plan: continuation.plan, signup: continuation.signup ? 'true' : undefined }
+    : {}
 
   if (oauthError) {
     await router.replace({
       name: 'login',
       query: {
+        ...loginQuery,
         oauthError,
         purgeAfter: purgeAfter || undefined
       }
     })
+    rememberPlanSignup('google', undefined)
     return
   }
 
@@ -83,14 +90,16 @@ const extractTokenFromUrl = async () => {
         plan,
         defaultRedirect: '/dashboard'
       })
-      router.push(onboarding.route)
+      await router.replace(onboarding.route)
       return
     }
 
-    router.push('/login')
+    await router.replace({ name: 'login', query: loginQuery })
   } catch (error) {
     console.error('Erro no OAuth2 redirect:', error)
-    router.push('/login')
+    await router.replace({ name: 'login', query: loginQuery })
+  } finally {
+    rememberPlanSignup('google', undefined)
   }
 }
 

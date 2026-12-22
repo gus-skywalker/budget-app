@@ -1,4 +1,5 @@
-import { updateBlogMetadata } from '@/services/BlogMetadata'
+import { findPaidPlan, planCheckoutLocation } from '@/utils/planSignup'
+import { publicLandingPaths, updateBlogMetadata } from '@/services/BlogMetadata'
 import { createRouter, createWebHistory } from 'vue-router'
 import { pauseMetaPixel, trackMetaPixelPage } from '@/services/MetaPixelService'
 import { ensureSessionRestored, isSessionIndependentPath } from '@/services/SessionBootstrap'
@@ -50,8 +51,17 @@ const InviteAcceptView = () => import('@/views/InviteAcceptView.vue')
 const InviteDeclineView = () => import('@/views/InviteDeclineView.vue')
 import { readInviteAcceptanceRedirect } from '@/utils/inviteAcceptanceContext'
 
+const landingPaths = new Set([...publicLandingPaths, '/landing'])
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    if (!landingPaths.has(to.path) && !landingPaths.has(from.path)) return
+    if (savedPosition) return savedPosition
+    const section = to.hash ? document.getElementById(to.hash.slice(1)) : null
+    if (section) return { el: section }
+    if (to.path !== from.path) return { top: 0 }
+  },
   routes: [
     // Isolated EV-01 design specimen: unavailable in production builds.
     ...(import.meta.env.DEV ? [{
@@ -512,6 +522,11 @@ router.beforeEach(async (to, from, next) => {
 
   // Se usuário está autenticado e tenta acessar login/oauth
   if (isAuthenticated && to.name === 'login') {
+    const checkoutPlan = findPaidPlan(to.query.plan)
+    if (checkoutPlan && to.query.redirect === '/checkout') {
+      next(planCheckoutLocation(checkoutPlan.id))
+      return
+    }
     // Se há um redirecionamento especificado, use-o
     const redirect = to.query.redirect || '/decisions'
     const query = { ...to.query }
@@ -521,19 +536,6 @@ router.beforeEach(async (to, from, next) => {
       query: query
     })
     return
-  }
-
-  // Se está indo para choose-plan e tem plano no localStorage
-  if (to.name === 'choose-plan' && localStorage.getItem('selectedPlan')) {
-    const plan = localStorage.getItem('selectedPlan')
-    if (isAuthenticated && plan) {
-      localStorage.removeItem('selectedPlan') // Limpa o storage só quando já conseguimos restaurar o plano
-      next({
-        name: 'checkout',
-        query: { plan }
-      })
-      return
-    }
   }
 
   next()

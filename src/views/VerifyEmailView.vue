@@ -1,14 +1,15 @@
 <template>
   <div class="verify-email-page">
     <div class="card">
-      <h1>Verify Email</h1>
+      <h1>{{ t('conversion.verifyEmail.title') }}</h1>
+      <div role="status">
+        <p v-if="loading">{{ t('conversion.verifyEmail.loading') }}</p>
+        <p v-else-if="success" class="success">{{ t('conversion.verifyEmail.success') }}</p>
+        <p v-else class="error">{{ t(errorKey) }}</p>
+      </div>
 
-      <p v-if="loading">Validating your token...</p>
-      <p v-else-if="success" class="success">Email verified successfully</p>
-      <p v-else class="error">{{ errorMessage }}</p>
-
-      <button type="button" class="btn" @click="goToLogin">
-        Go to login
+      <button type="button" class="btn" :disabled="loading" @click="goToLogin">
+        {{ t('authentication.login.title') }}
       </button>
     </div>
   </div>
@@ -16,21 +17,24 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AuthService from '@/services/AuthService'
+import { readPlanSignup } from '@/utils/planSignup'
 import { readInviteAcceptanceContext } from '@/utils/inviteAcceptanceContext'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const loading = ref(true)
 const success = ref(false)
-const errorMessage = ref('Could not verify your email. Please request a new verification link.')
+const errorKey = ref('conversion.verifyEmail.error')
 
 onMounted(async () => {
   const token = typeof route.query.token === 'string' ? route.query.token : ''
   if (!token) {
     loading.value = false
-    errorMessage.value = 'Verification token is missing.'
+    errorKey.value = 'conversion.verifyEmail.missing'
     return
   }
 
@@ -40,9 +44,9 @@ onMounted(async () => {
   } catch (error: any) {
     const reason = error?.response?.data?.message || error?.response?.data?.error || ''
     if (String(reason).includes('TOKEN_EXPIRED')) {
-      errorMessage.value = 'This verification link has expired. Please request a new one.'
+      errorKey.value = 'conversion.verifyEmail.expired'
     } else if (String(reason).includes('INVALID_OR_USED_TOKEN')) {
-      errorMessage.value = 'This verification link is invalid or already used.'
+      errorKey.value = 'conversion.verifyEmail.invalid'
     }
   } finally {
     loading.value = false
@@ -51,11 +55,12 @@ onMounted(async () => {
 
 const goToLogin = () => {
   const inviteContext = readInviteAcceptanceContext()
+  const continuation = readPlanSignup('email')
   router.push({
     name: 'login',
     query: inviteContext?.redirect
       ? { redirect: inviteContext.redirect }
-      : undefined
+      : continuation ? { redirect: '/checkout', plan: continuation.plan } : undefined
   })
 }
 </script>

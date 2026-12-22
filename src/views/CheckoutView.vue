@@ -52,14 +52,14 @@
                             </div>
                             <div class="summary-price">{{ formattedPlanPrice }}</div>
                         </div>
+                        <p v-if="hasFreeTrial" class="promo-summary">
+                            <strong>{{ t('checkout.trial_title', { days: trialDays }) }}</strong>
+                            {{ t('checkout.trial_summary', { days: trialDays }) }}
+                        </p>
                         <div v-if="formattedPromoPrice && promotionClaim" class="promo-summary">
                             <v-chip color="var(--cb-accent)" variant="tonal" size="small">
                                 {{ t('checkout.promo_badge', { percent: promotionClaim.discountPercent }) }}
                             </v-chip>
-                            <p v-if="hasFreeTrial">
-                                <strong>{{ t('checkout.trial_title', { days: trialDays }) }}</strong>
-                                {{ t('checkout.trial_summary', { days: trialDays }) }}
-                            </p>
                             <p>
                                 {{ t('checkout.promo_summary', {
                                     amount: formattedPromoPrice,
@@ -95,6 +95,15 @@
 
                     <div v-if="error" class="checkout-actions">
                         <button
+                            v-if="canContinueAtRegularPrice"
+                            class="btn btn-primary"
+                            type="button"
+                            :disabled="loading"
+                            @click="continueCheckout"
+                        >
+                            {{ t('conversion.regularCheckout') }}
+                        </button>
+                        <button
                             class="btn btn-primary"
                             @click="initializeCheckout"
                             :disabled="loading"
@@ -103,7 +112,7 @@
                         </button>
                         <button
                             class="btn btn-secondary"
-                            @click="$router.push({ name: 'choose-plan' })"
+                            @click="$router.push(compareLocation)"
                         >
                             {{ t('checkout.back_to_plans') }}
                         </button>
@@ -168,17 +177,18 @@
                 </v-card-title>
                 <v-card-text class="promo-dialog__content">
                     <p class="promo-dialog__lead">
-                        {{ t('checkout.promo_dialog_lead', { percent: promotionClaim?.discountPercent || 27 }) }}
+                        {{ t('checkout.promo_dialog_lead', { percent: promotionClaim?.discountPercent }) }}
                     </p>
                     <div class="promo-dialog__highlight">
                         <p v-if="hasFreeTrial">{{ t('checkout.promo_dialog_trial_body', { days: trialDays }) }}</p>
                         <p v-else>{{ t('checkout.promo_dialog_body') }}</p>
                     </div>
+                    <p>{{ t('conversion.confirmPayment') }}</p>
                 </v-card-text>
                 <v-card-actions class="promo-dialog__actions">
                     <v-spacer />
-                    <v-btn variant="text" @click="promotionDialogOpen = false">
-                        {{ t('common.close') }}
+                    <v-btn variant="text" @click="$router.push(compareLocation)">
+                        {{ t('checkout.back_to_plans') }}
                     </v-btn>
                     <v-btn color="var(--cb-primary)" variant="flat" @click="continueCheckout">
                         {{ t('checkout.promo_continue') }}
@@ -194,7 +204,6 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useUserStore } from '@/plugins/userStore';
-import { PLAN_DETAILS } from '@/constants/plans';
 import { createCorrelationId } from '@/utils/correlation'
 import { createMessageId } from '@/utils/messageId'
 import { buildBillingPricingContext, formatConvertedPriceFromBRL } from '@/utils/pricing'
@@ -203,6 +212,7 @@ import { getMetaCheckoutConsent } from '@/services/MetaPixelService'
 import BillingDecisionService from '@/services/BillingDecisionService'
 import BillingPromotionService from '@/services/BillingPromotionService'
 import { parseApiError } from '@/utils/errorHandler'
+import { findPaidPlan } from '@/utils/planSignup'
 import {
     clearBillingCheckoutContext,
     readBillingCheckoutContext,
@@ -225,7 +235,7 @@ export default {
         const promotionDialogOpen = ref(false)
         const promotionClaim = ref(null)
         const pendingCheckoutContext = ref(null)
-        const promoFlowStarted = ref(false)
+        const canContinueAtRegularPrice = ref(false)
         const trialDays = ref(0)
         const checkoutContext = computed(() => readBillingCheckoutContext())
 
@@ -254,10 +264,14 @@ export default {
             countryCode: typeof route.query.countryCode === 'string' ? route.query.countryCode : null
         })
 
-        const planDetails = computed(() => {
-            const planId = resolveSelectedPlan()
-            return planId && PLAN_DETAILS[planId] ? PLAN_DETAILS[planId] : null;
-        });
+        const planDetails = computed(() => findPaidPlan(resolveSelectedPlan()))
+        const compareLocation = computed(() => ({
+            name: 'choose-plan',
+            query: planDetails.value ? {
+                segment: planDetails.value.id.startsWith('BUSINESS_') ? 'negocio' : 'casa',
+                cycle: planDetails.value.billingPeriod === 'year' ? 'annual' : undefined,
+            } : {},
+        }))
 
         const formattedPlanPrice = computed(() => {
             if (!planDetails.value) return null
@@ -360,6 +374,7 @@ export default {
             promotionClaim.value = null
             pendingCheckoutContext.value = null
             trialDays.value = 0
+            canContinueAtRegularPrice.value = false
 
             try {
                 const plan = resolveSelectedPlan()
@@ -430,7 +445,7 @@ export default {
                     workspaceId,
                 }
 
-                if (!['MONTHLY', 'ANNUAL', 'BUSINESS_MONTHLY', 'BUSINESS_ANNUAL'].includes(String(plan))) {
+                if (!findPaidPlan(plan)) {
                     await startSubscriptionDispatch()
                     return
                 }
@@ -444,6 +459,9 @@ export default {
                         correlationId: String(decision.correlationId || correlationId),
                     })
 
+                    if (!promoResponse.data?.claimId || !(promoResponse.data.discountPercent > 0)) {
+                        throw new Error('No promotion was confirmed')
+                    }
                     promotionClaim.value = promoResponse.data
                     if (pendingCheckoutContext.value) {
                         pendingCheckoutContext.value.promotionClaimId = promoResponse.data.claimId
@@ -465,7 +483,8 @@ export default {
                     return
                 } catch (promoError) {
                     console.warn('Promotion claim unavailable; checkout was not started', promoError)
-                    error.value = t('checkout.promo_unavailable')
+                    canContinueAtRegularPrice.value = true
+                    error.value = t('conversion.promotionUnavailable')
                     return
                 }
 
@@ -484,6 +503,7 @@ export default {
         });
 
         const continueCheckout = async () => {
+            if (loading.value) return
             promotionDialogOpen.value = false
             loading.value = true
             error.value = null
@@ -503,6 +523,8 @@ export default {
             planDetails,
             formattedPlanPrice,
             formattedPromoPrice,
+            compareLocation,
+            canContinueAtRegularPrice,
             hasFreeTrial,
             trialDays,
             operationStatus,
