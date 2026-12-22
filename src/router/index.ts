@@ -1,3 +1,4 @@
+import { updateBlogMetadata } from '@/services/BlogMetadata'
 import { createRouter, createWebHistory } from 'vue-router'
 import { pauseMetaPixel, trackMetaPixelPage } from '@/services/MetaPixelService'
 import { ensureSessionRestored, isSessionIndependentPath } from '@/services/SessionBootstrap'
@@ -417,7 +418,10 @@ const router = createRouter({
 // Revoke before any URL transition; resume only after a successful navigation.
 router.beforeEach(() => { pauseMetaPixel() })
 router.afterEach((to, _from, failure) => {
-  if (!failure) observeLandingRender(to.path, callback => { void nextTick(callback) })
+  if (!failure) {
+    updateBlogMetadata(to.path)
+    observeLandingRender(to.path, callback => { void nextTick(callback) })
+  }
   trackMetaPixelPage(failure ? router.currentRoute.value.path : to.path)
 })
 

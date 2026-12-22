@@ -35,11 +35,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ContentArticleTemplate from '@/components/content/ContentArticleTemplate.vue'
 import { getBlogTemplateEntry } from '@/content/blogTemplates'
+import { updateBlogMetadata } from '@/services/BlogMetadata'
 
 const route = useRoute()
 const router = useRouter()
@@ -47,6 +48,10 @@ const { t, locale } = useI18n()
 
 const entry = computed(() => getBlogTemplateEntry(String(route.params.slug || ''), locale.value))
 const isInAppShell = computed(() => Boolean(route.meta?.requiresAuth))
+
+watchEffect(() => {
+  if (!isInAppShell.value) updateBlogMetadata(route.path, locale.value)
+})
 
 function goBack() {
   void router.push(isInAppShell.value ? '/app/blog' : '/blog')

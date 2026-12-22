@@ -1,0 +1,20 @@
+# Preparation only. Import into the active Caddyfile after validating the new app build.
+# DNS: repoint only blog.cobudget.app to the existing CoBudget origin; preserve other records.
+blog.cobudget.app {
+    redir / https://cobudget.app/blog 301
+    redir /sitemap.xml https://cobudget.app/blog-sitemap.xml 301
+    redir /melhor-app-de-financas-pessoais https://cobudget.app/blog/articles/melhor-app-de-financas-pessoais 301
+    redir /melhor-app-de-financas-pessoais/ https://cobudget.app/blog/articles/melhor-app-de-financas-pessoais 301
+    redir /melhor-app-para-controle-de-gastos https://cobudget.app/blog/articles/melhor-app-para-controle-de-gastos 301
+    redir /melhor-app-para-controle-de-gastos/ https://cobudget.app/blog/articles/melhor-app-para-controle-de-gastos 301
+    redir /software-de-planejamento-financeiro https://cobudget.app/blog/articles/software-de-planejamento-financeiro 301
+    redir /software-de-planejamento-financeiro/ https://cobudget.app/blog/articles/software-de-planejamento-financeiro 301
+    redir /melhor-app-para-controle-de-gastos-gratuito https://cobudget.app/blog/articles/melhor-app-para-controle-de-gastos-gratuito 301
+    redir /melhor-app-para-controle-de-gastos-gratuito/ https://cobudget.app/blog/articles/melhor-app-para-controle-de-gastos-gratuito 301
+    redir /category/app-de-financas-pessoais https://cobudget.app/blog#posts 301
+    redir /category/app-de-financas-pessoais/ https://cobudget.app/blog#posts 301
+    redir /category/planejamento-financeiro https://cobudget.app/blog#posts 301
+    redir /category/planejamento-financeiro/ https://cobudget.app/blog#posts 301
+    respond /robots.txt "User-agent: *\nAllow: /\nSitemap: https://cobudget.app/blog-sitemap.xml\n" 200
+    respond 404
+}

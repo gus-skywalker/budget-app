@@ -195,9 +195,9 @@
                 <span>{{ featuredPost.audience }}</span>
               </div>
 
-              <button class="btn btn-primary" type="button" @click="openArticle(featuredPost.slug)">
+              <RouterLink class="btn btn-primary" :to="`${isInAppShell ? '/app/blog' : '/blog'}/articles/${featuredPost.slug}`">
                 {{ t('contentExperience.common.contentTemplate') }}
-              </button>
+              </RouterLink>
             </div>
 
             <div class="featured-story__rail">
@@ -254,9 +254,9 @@
                 <span>{{ post.readTime }}</span>
                 <span>{{ post.stage }}</span>
               </div>
-              <button class="post-card__link" type="button" @click="openArticle(post.slug)">
+              <RouterLink class="post-card__link" :to="`${isInAppShell ? '/app/blog' : '/blog'}/articles/${post.slug}`">
                 {{ t('contentExperience.common.contentTemplate') }}
-              </button>
+              </RouterLink>
             </article>
           </div>
         </div>
@@ -366,7 +366,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
+import { updateBlogMetadata } from '@/services/BlogMetadata'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -387,6 +388,10 @@ const newsletterErrorMessage = ref('')
 const newsletterConfirmation = ref<ContactSubmissionResponse | null>(null)
 const isInAppShell = computed(() => Boolean(route.meta?.requiresAuth))
 
+watchEffect(() => {
+  if (!isInAppShell.value) updateBlogMetadata(route.path, locale.value)
+})
+
 const headerLinks = computed(() => [
   { id: 'featured', label: t('contentExperience.blog.headerLinks.featured') },
   { id: 'posts', label: t('contentExperience.blog.headerLinks.posts') },
@@ -405,7 +410,7 @@ const topicChips = computed(() => [
 
 const metrics = computed(() => [
   { label: t('contentExperience.blog.metrics.themes'), value: '6' },
-  { label: t('contentExperience.blog.metrics.articles'), value: '8' },
+  { label: t('contentExperience.blog.metrics.articles'), value: String(getBlogTemplateEntries(locale.value).length) },
   {
     label: t('contentExperience.blog.metrics.goal'),
     value: isInAppShell.value
@@ -485,10 +490,6 @@ const playbookEntries = computed(() => [
 
 function navigateToPath(path: string) {
   void router.push(path)
-}
-
-function openArticle(slug: string) {
-  void router.push(isInAppShell.value ? `/app/blog/articles/${slug}` : `/blog/articles/${slug}`)
 }
 
 function scrollToSection(sectionId: string) {

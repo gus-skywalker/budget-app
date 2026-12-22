@@ -1,3 +1,5 @@
+import { migratedBlogArticles } from './migratedBlogArticles'
+
 export type BlogTemplateSection = {
   title: string
   prompt: string
@@ -13,7 +15,9 @@ export type BlogTemplateMedia = {
 
 export type BlogTemplateEntry = {
   slug: string
-  kind?: 'template' | 'guide'
+  kind?: 'template' | 'guide' | 'article'
+  publishedAt?: string
+  updatedAt?: string
   category: string
   title: string
   excerpt: string
@@ -840,7 +844,8 @@ const normalizeLocale = (locale?: string): SupportedLocale =>
   String(locale || '').toLowerCase().startsWith('en') ? 'en' : 'pt'
 
 export const getBlogTemplateEntries = (locale?: string) =>
-  blogTemplateEntriesByLocale[normalizeLocale(locale)]
+  [...blogTemplateEntriesByLocale[normalizeLocale(locale)], ...(normalizeLocale(locale) === 'pt' ? migratedBlogArticles : [])]
 
 export const getBlogTemplateEntry = (slug: string, locale?: string) =>
-  getBlogTemplateEntries(locale).find((entry) => entry.slug === slug) || null
+  getBlogTemplateEntries(locale).find((entry) => entry.slug === slug)
+    || migratedBlogArticles.find((entry) => entry.slug === slug) || null

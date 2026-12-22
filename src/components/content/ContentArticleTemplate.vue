@@ -17,6 +17,7 @@
             <span>{{ entry.readTime }}</span>
             <span>{{ entry.stage }}</span>
             <span>{{ entry.audience }}</span>
+            <time v-if="entry.updatedAt" :datetime="entry.updatedAt">{{ updatedLabel }}</time>
           </div>
 
           <a
@@ -33,7 +34,7 @@
         <v-card class="content-template__prompt-card" rounded="xl" elevation="0">
           <v-card-text>
             <span class="content-template__eyebrow">{{
-              isGuide ? guideLabels.quickGuide : t('contentExperience.blog.template.heroPrompt')
+              (isGuide || isArticle) ? guideLabels.quickGuide : t('contentExperience.blog.template.heroPrompt')
             }}</span>
             <p>{{ entry.heroPrompt }}</p>
           </v-card-text>
@@ -54,10 +55,10 @@
       <section class="content-template__section">
         <div class="content-template__heading">
           <span class="content-template__eyebrow">{{
-            isGuide ? guideLabels.summary : t('contentExperience.blog.template.editorialSummary')
+            (isGuide || isArticle) ? guideLabels.summary : t('contentExperience.blog.template.editorialSummary')
           }}</span>
           <h2>
-            {{ isGuide ? guideLabels.beforeStart : t('contentExperience.blog.template.openingBlock') }}
+            {{ (isGuide || isArticle) ? guideLabels.beforeStart : t('contentExperience.blog.template.openingBlock') }}
           </h2>
         </div>
         <v-card class="content-template__block" rounded="xl" elevation="0">
@@ -87,10 +88,10 @@
       <section class="content-template__section">
         <div class="content-template__heading">
           <span class="content-template__eyebrow">{{
-            isGuide ? guideLabels.steps : t('contentExperience.blog.template.structure')
+            (isGuide || isArticle) ? guideLabels.steps : t('contentExperience.blog.template.structure')
           }}</span>
           <h2>
-            {{ isGuide ? guideLabels.stepByStep : t('contentExperience.blog.template.articleTemplate') }}
+            {{ (isGuide || isArticle) ? guideLabels.stepByStep : t('contentExperience.blog.template.articleTemplate') }}
           </h2>
         </div>
 
@@ -132,7 +133,7 @@
               }}</span>
               <h2>{{ t('contentExperience.blog.template.articleCtaTitle') }}</h2>
             </div>
-            <v-btn color="primary" size="large" @click="goToCta">
+            <v-btn color="primary" size="large" :to="entry.ctaPath">
               {{ entry.ctaLabel }}
             </v-btn>
           </v-card-text>
@@ -145,7 +146,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import type { BlogTemplateEntry } from '@/content/blogTemplates'
 
 const props = defineProps<{
@@ -153,12 +153,20 @@ const props = defineProps<{
   variant?: 'public' | 'app'
 }>()
 
-const router = useRouter()
 const { locale, t } = useI18n()
 
 const isGuide = computed(() => props.entry.kind === 'guide')
+const isArticle = computed(() => props.entry.kind === 'article')
 const guideLabels = computed(() => {
-  const isEnglish = locale.value.toLowerCase().startsWith('en')
+  const isEnglish = !isArticle.value && locale.value.toLowerCase().startsWith('en')
+
+  if (isArticle.value) return {
+    beforeStart: isEnglish ? 'Overview' : 'Visão geral',
+    quickGuide: isEnglish ? 'Practical reading' : 'Leitura prática',
+    stepByStep: isEnglish ? 'What to consider' : 'O que considerar',
+    steps: isEnglish ? 'Selection criteria' : 'Critérios de escolha',
+    summary: isEnglish ? 'Summary' : 'Resumo'
+  }
 
   return isEnglish
     ? {
@@ -177,9 +185,12 @@ const guideLabels = computed(() => {
       }
 })
 
-function goToCta() {
-  void router.push(props.entry.ctaPath)
-}
+const updatedLabel = computed(() => {
+  const isEnglish = !isArticle.value && locale.value.toLowerCase().startsWith('en')
+  const date = new Intl.DateTimeFormat(isEnglish ? 'en' : 'pt-BR', { timeZone: 'UTC' })
+    .format(new Date(props.entry.updatedAt || '1970-01-01'))
+  return `${isEnglish ? 'Updated on' : 'Atualizado em'} ${date}`
+})
 </script>
 
 <style scoped>
@@ -265,7 +276,8 @@ function goToCta() {
   font-size: 0.92rem;
 }
 
-.content-template__meta span {
+.content-template__meta span,
+.content-template__meta time {
   padding: 8px 12px;
   border-radius: 999px;
   background: #ffffff;
