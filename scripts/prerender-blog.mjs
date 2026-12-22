@@ -6,9 +6,10 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const root = process.cwd()
-// This is a build-time module loader: no HMR socket, HTTP listener or file watcher.
+// This build-time module loader does not need the client dependency scanner.
 const vite = await createServer({
   root,
+  optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom'
 })
