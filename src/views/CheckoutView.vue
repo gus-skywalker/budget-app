@@ -539,8 +539,6 @@ export default {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap');
-
 #checkout-page {
     --ink: #172033;
     --ink-soft: #536177;
@@ -556,7 +554,7 @@ export default {
         radial-gradient(circle at 85% 10%, rgba(182, 85, 31, 0.08), transparent 20%),
         linear-gradient(180deg, #fbf8f2 0%, #f8f4ed 52%, #fdfaf5 100%);
     color: var(--ink);
-    font-family: 'Source Sans 3', sans-serif;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
     max-width: none !important;
     min-height: 100vh;
     padding: 0 !important;
